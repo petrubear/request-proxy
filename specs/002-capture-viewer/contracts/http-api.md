@@ -12,7 +12,7 @@ ilegible: mensaje claro y código 1.
 | Ruta | Respuesta |
 |------|-----------|
 | `/`, `/app.js`, `/render.js`, `/i18n.js`, `/refresh.js`, `/theme.css` | página estática |
-| `/api/sessions` | lista de `Session` y omisiones sin sesión |
+| `/api/sessions` | `sessions` y `omissions` sin sesión conocida |
 | `/api/sessions/<key>` | `turns`, `unassigned`, `omissions` |
 | `/api/captures/<id>` | metadatos y bloques con vista previa |
 | `/api/captures/<id>/blocks/<n>` | texto completo de un bloque |
@@ -31,7 +31,7 @@ Cabeceras de seguridad en todas las respuestas (research.md §6). Sin CORS.
 ## Cambio en `omitted.log`
 
 ```text
-<desde> <hasta> <método> <ruta> <estado> <resultado> sesion=<id> omitidas=<n>
+<desde> <hasta> <método> <ruta> <estado> <resultado> [sesion=<id>] omitidas=<n>
 ```
 
 Los textos de interfaz viajan como claves (`{key, name, n}` y códigos de aviso); los traduce

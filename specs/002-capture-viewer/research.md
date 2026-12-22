@@ -33,11 +33,14 @@ Observado en capturas reales:
 - Nombre: el título se busca solo en `response.json` de menos de 2 KB; si no hay, primer
   mensaje de la captura más antigua de la sesión (se lee un único `request.json`).
 - Los turnos se calculan al abrir la sesión. Caché por archivo, tamaño y fecha.
-- Se mide con 1000 capturas de unos 150 KB.
+- Se mide con 1000 capturas de unos 150 KB. Medido (2026-12-21): abrir una sesión con 1000
+  capturas tarda 560 a 855 ms la primera vez y unos 47 ms repetida.
 
 ## 5. Contenido grande
 - Vista previa de 20 000 caracteres por bloque; el resto se pide al desplegarlo.
 - Texto y Raw muestran el principio y un botón "ver completo", que pinta por partes.
+- Medido en el navegador con una captura de 20 MB: abre en 65 ms, pintarla entera tarda 1.1 a
+  1.5 s y la pausa más larga es de 40 ms.
 
 ## 6. Seguridad
 - Escucha en `127.0.0.1`; solo `GET` y `HEAD`.

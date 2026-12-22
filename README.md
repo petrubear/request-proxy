@@ -23,6 +23,18 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:8787 ENABLE_TOOL_SEARCH=true claude
 
 Ctrl+C guarda las respuestas en curso como `shutdown` y termina.
 
+## Ver las capturas
+
+```bash
+npm run ui               # http://127.0.0.1:8790
+npm run ui -- --port 8791
+```
+
+El visor es de solo lectura, escucha solo en `127.0.0.1` y funciona con o sin el proxy en
+marcha. Muestra las capturas por sesión y turno, con vistas Visual, Texto y Raw, avisos de
+errores, cortes y peticiones omitidas, tema oscuro o claro, inglés o español y actualización
+automática cada 5, 10 o 30 segundos.
+
 ## Qué se guarda
 
 Solo las peticiones de generación (`POST /v1/messages`). El resto se reenvía y se anota en
@@ -33,7 +45,7 @@ consola.
 | `<id>.md` | Documento legible: metadatos, cabeceras, petición y respuesta |
 | `<id>.request.json` | Body enviado, descomprimido |
 | `<id>.response.json` | Respuesta; si fue streaming, reensamblada en un mensaje |
-| `omitted.log` | Una línea por cada bucle de peticiones repetidas |
+| `omitted.log` | Una línea por cada bucle de peticiones repetidas, con su sesión |
 
 `<id>` es la hora, un sufijo al azar y los primeros 8 caracteres de la sesión
 (`sin-sesion` si no llega).

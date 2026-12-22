@@ -72,13 +72,13 @@ El acceso seguro va aquí para que el visor nunca sirva capturas sin protección
 
 ### Tests (MANDATORY) ⚠️
 
-- [ ] T021 [P] [US2] Integración en `tests/integration/viewer-files.test.ts`: `/api/captures/<id>/files/<md|request|response>` devuelve con 200 bytes idénticos como `text/plain`; otro nombre, un id inválido y un enlace simbólico dan 404
-- [ ] T022 [P] [US2] Unitarias en `tests/unit/viewer-views.test.ts`: tres vistas; contenido grande muestra el principio y "ver completo" lo pinta entero por partes
+- [X] T021 [P] [US2] Integración en `tests/integration/viewer-files.test.ts`: `/api/captures/<id>/files/<md|request|response>` devuelve con 200 bytes idénticos como `text/plain`; otro nombre, un id inválido y un enlace simbólico dan 404
+- [X] T022 [P] [US2] Unitarias en `tests/unit/viewer-views.test.ts`: tres vistas; contenido grande muestra el principio y "ver completo" lo pinta entero por partes
 
 ### Implementation
 
-- [ ] T023 [US2] Añadir la ruta de archivos en `src/viewer/server.ts`
-- [ ] T024 [US2] Implementar selector Visual, Texto y Raw y pintado por partes en `src/viewer/public/render.js` y `src/viewer/public/app.js`
+- [X] T023 [US2] Añadir la ruta de archivos en `src/viewer/server.ts`
+- [X] T024 [US2] Implementar selector Visual, Texto y Raw y pintado por partes en `src/viewer/public/render.js` y `src/viewer/public/app.js`
 
 **Checkpoint**: historias 1 y 2 completas.
 
@@ -92,16 +92,16 @@ El acceso seguro va aquí para que el visor nunca sirva capturas sin protección
 
 ### Tests (MANDATORY) ⚠️
 
-- [ ] T025 [P] [US3] Ampliar `tests/unit/burst.test.ts`, `tests/integration/volume.test.ts` y `tests/integration/privacy.test.ts`: la sesión entra en la clave y `omitted.log` escribe `sesion=<id>` antes de `omitidas=N`
-- [ ] T026 [P] [US3] Unitarias en `tests/unit/viewer-omitted.test.ts`: líneas nuevas, antiguas y dañadas
-- [ ] T027 [P] [US3] Ampliar `tests/unit/viewer-render.test.ts`: problemas con texto además de color en petición y turno; truncado y no interpretado en el detalle; omisiones por sesión
+- [X] T025 [P] [US3] Ampliar `tests/unit/burst.test.ts`, `tests/integration/volume.test.ts` y `tests/integration/privacy.test.ts`: la sesión entra en la clave y `omitted.log` escribe `sesion=<id>` antes de `omitidas=N`
+- [X] T026 [P] [US3] Unitarias en `tests/unit/viewer-omitted.test.ts`: líneas nuevas, antiguas y dañadas
+- [X] T027 [P] [US3] Ampliar `tests/unit/viewer-render.test.ts`: problemas con texto además de color en petición y turno; truncado y no interpretado en el detalle; omisiones por sesión
 
 ### Implementation
 
-- [ ] T028 [US3] Incluir la sesión saneada en la clave, en `Episode` y en `omitted.log` en `src/server.ts`, `src/burst.ts` y `src/store.ts`
-- [ ] T029 [US3] Actualizar el formato en `specs/001-proxy-capture/contracts/capture-files.md` y `README.md`
-- [ ] T030 [US3] Leer omisiones en `src/viewer/omitted.ts` y exponerlas desde `src/viewer/library.ts`
-- [ ] T031 [US3] Mostrar estados, avisos y omisiones en `src/viewer/public/render.js`
+- [X] T028 [US3] Incluir la sesión saneada en la clave, en `Episode` y en `omitted.log` en `src/server.ts`, `src/burst.ts` y `src/store.ts`
+- [X] T029 [US3] Actualizar el formato en `specs/001-proxy-capture/contracts/capture-files.md` y `README.md`
+- [X] T030 [US3] Leer omisiones en `src/viewer/omitted.ts` y exponerlas desde `src/viewer/library.ts`
+- [X] T031 [US3] Mostrar estados, avisos y omisiones en `src/viewer/public/render.js`
 
 **Checkpoint**: las tres historias completas.
 
@@ -109,8 +109,8 @@ El acceso seguro va aquí para que el visor nunca sirva capturas sin protección
 
 ## Phase 6: Polish
 
-- [ ] T032 [P] Pruebas de rendimiento en `tests/integration/viewer-performance.test.ts`: 1 MB abre en menos de 1 s y 20 MB en menos de 5 s; medir y anotar el tiempo de abrir una sesión con 1000 capturas (la especificación no fija límite)
-- [ ] T033 [P] Documentar `npm run ui` en `README.md`
+- [X] T032 [P] Pruebas de rendimiento en `tests/integration/viewer-performance.test.ts`: 1 MB abre en menos de 1 s y 20 MB en menos de 5 s; medir y anotar el tiempo de abrir una sesión con 1000 capturas (la especificación no fija límite)
+- [X] T033 [P] Documentar `npm run ui` en `README.md`
 - [ ] T034 Ejecutar `npm run typecheck`, `npm test` y `specs/002-capture-viewer/quickstart.md`, incluido abrir la captura de 20 MB en el navegador sin que la página se bloquee y los casos sin evidencia (subagente, `/compact`, skill y mensaje durante una herramienta); ajustar `src/viewer/turns.ts` y `research.md` según el resultado
 
 ---

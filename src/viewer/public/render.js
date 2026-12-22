@@ -55,14 +55,23 @@ const state = (item, lang) => {
   return [item.status, outcome].filter(Boolean).join(" · ") || t(lang, "noStatus");
 };
 
+/** @param {Document} doc @param {any[]} omissions @param {Lang} lang */
+function omittedNotice(doc, omissions, lang) {
+  const total = omissions.reduce((sum, o) => sum + o.count, 0);
+  return el(doc, "div", "notice", t(lang, "omittedTotal", { n: total }),
+    ...omissions.map((o) => el(doc, "span", "meta", `${time(o.from, lang)} · ${o.method} ${o.path} · ${o.status} · ${o.count}`)));
+}
+
 /**
  * @param {Document} doc @param {HTMLElement} root @param {any[]} sessions
  * @param {string | undefined} selected @param {(key: string) => void} onPick @param {Lang} [lang]
+ * @param {any[]} [omissions] las que no tienen sesión
  */
-export function renderSessions(doc, root, sessions, selected, onPick, lang = "en") {
+export function renderSessions(doc, root, sessions, selected, onPick, lang = "en", omissions = []) {
   root.replaceChildren(
     ...sessions.map((s) => {
-      const problems = s.problems ? ` · ${t(lang, "problemsCount", { n: s.problems })}` : "";
+      const problems = (s.problems ? ` · ${t(lang, "problemsCount", { n: s.problems })}` : "") +
+        (s.omitted ? ` · ${t(lang, "omittedCount", { n: s.omitted })}` : "");
       const node = button(
         doc, "card", `s:${s.key}`, () => onPick(s.key),
         el(doc, "span", "name", s.name ?? t(lang, "noSession")),
@@ -72,6 +81,7 @@ export function renderSessions(doc, root, sessions, selected, onPick, lang = "en
       node.setAttribute("aria-pressed", String(s.key === selected));
       return node;
     }),
+    ...(omissions.length ? [el(doc, "h2", "heading", t(lang, "noSessionOmissions")), omittedNotice(doc, omissions, lang)] : []),
   );
 }
 
@@ -97,7 +107,7 @@ function requestCard(doc, r, selected, onPick, lang) {
 }
 
 /**
- * @param {Document} doc @param {HTMLElement} root @param {{turns: any[], unassigned: any[]}} data
+ * @param {Document} doc @param {HTMLElement} root @param {{turns: any[], unassigned: any[], omissions?: any[]}} data
  * @param {string | undefined} selected @param {Set<string>} shut
  * @param {(id: string) => void} onPick @param {(turn: string) => void} onToggle @param {Lang} [lang]
  */
@@ -124,7 +134,71 @@ export function renderTurns(doc, root, data, selected, shut, onPick, onToggle, l
       el(doc, "h2", "heading", t(lang, "unclassified")),
       ...data.unassigned.map((r) => requestCard(doc, r, selected, onPick, lang))));
   }
-  root.replaceChildren(...nodes);
+  root.replaceChildren(...(data.omissions?.length ? [omittedNotice(doc, data.omissions, lang)] : []), ...nodes);
+}
+
+/** Lo que se pinta de entrada en Texto y Raw. */
+export const SHOWN = 20_000;
+const CHUNK = 100_000;
+
+/**
+ * Pinta un texto largo por partes, sin bloquear la página.
+ * @param {Document} doc @param {HTMLElement} node @param {string} text
+ * @param {(fn: () => void) => unknown} [schedule]
+ */
+export function paintText(doc, node, text, schedule = (fn) => setTimeout(fn)) {
+  let from = 0;
+  const next = () => {
+    let to = Math.min(from + CHUNK, text.length);
+    let skip = 0;
+    if (to < text.length) {
+      const line = text.lastIndexOf("\n", to);
+      // Cada parte es un bloque: el salto de línea que las separa sobra.
+      if (line > from) [to, skip] = [line, 1];
+      else if ((text.charCodeAt(to - 1) & 0xfc00) === 0xd800) to--;
+    }
+    const part = doc.createElement("div");
+    part.className = "chunk";
+    part.textContent = text.slice(from, to);
+    node.append(part);
+    from = to + skip;
+    if (from < text.length) schedule(() => node.isConnected !== false && next());
+  };
+  next();
+}
+
+/**
+ * @typedef {object} Views
+ * @property {string} view visual, text o raw
+ * @property {{md?: string | null, request?: string | null, response?: string | null}} files
+ *   undefined: cargando; null: no disponible
+ * @property {Set<string>} shown archivos pedidos completos
+ * @property {(view: string) => void} onView
+ * @property {(name: "md" | "request" | "response") => void} onShowAll
+ * @property {(fn: () => void) => unknown} [schedule]
+ */
+
+/** @type {Views} */
+const ONLY_VISUAL = { view: "visual", files: {}, shown: new Set(), onView: () => {}, onShowAll: () => {} };
+
+/** @param {Document} doc @param {Views} views @param {Lang} lang */
+function fileViews(doc, views, lang) {
+  /** @type {("md" | "request" | "response")[]} */
+  const names = views.view === "raw" ? ["request", "response"] : ["md"];
+  return names.map((name) => {
+    const content = views.files[name];
+    const article = el(doc, "article", "block");
+    if (views.view === "raw") article.append(el(doc, "h2", "heading file-name", `${name}.json`));
+    const body = el(doc, "div", "body");
+    article.append(body);
+    if (typeof content !== "string") body.textContent = t(lang, content === null ? "unavailable" : "loading");
+    else if (content.length <= SHOWN || views.shown.has(name)) paintText(doc, body, content, views.schedule);
+    else {
+      paintText(doc, body, content.slice(0, SHOWN), views.schedule);
+      article.append(button(doc, "more", `f:${name}`, () => views.onShowAll(name), t(lang, "showAll")));
+    }
+    return article;
+  });
 }
 
 /**
@@ -132,9 +206,9 @@ export function renderTurns(doc, root, data, selected, shut, onPick, onToggle, l
  * @param {Map<number, boolean>} opened bloques que la persona abrió o cerró
  * @param {Map<number, string>} full texto completo ya pedido
  * @param {(index: number, open: boolean) => void} onToggle @param {(index: number) => void} onFull
- * @param {Lang} [lang]
+ * @param {Lang} [lang] @param {Views} [views]
  */
-export function renderDetail(doc, root, capture, opened, full, onToggle, onFull, lang = "en") {
+export function renderDetail(doc, root, capture, opened, full, onToggle, onFull, lang = "en", views = ONLY_VISUAL) {
   const { meta, blocks } = capture;
   const summary = [meta.model, `${meta.durationMs} ms`, (meta.status || meta.outcome) && `HTTP ${state(meta, lang)}`,
     time(meta.startedAt, lang)].filter(Boolean).join(" · ");
@@ -144,6 +218,22 @@ export function renderDetail(doc, root, capture, opened, full, onToggle, onFull,
     el(doc, "p", "meta", meta.id),
     ...(meta.issue ? [el(doc, "p", "notice", t(lang, `issue.${meta.issue}`))] : []),
   ];
+  // Los bloques que lo explican aparecen plegados: el aviso va arriba.
+  const notices = new Set();
+  if ((meta.status ?? 0) >= 400 || (meta.outcome && meta.outcome !== "complete")) {
+    notices.add(t(lang, "problemNotice", { state: state(meta, lang) }));
+  }
+  for (const { label } of blocks) {
+    if (label.key === "incomplete") notices.add(t(lang, "note.truncated"));
+    if (["raw", "unhandled", "encoded"].includes(label.key)) notices.add(t(lang, "notInterpreted"));
+  }
+  for (const text of notices) nodes.push(el(doc, "p", "notice", String(text)));
+  nodes.push(el(doc, "div", "views", ...["visual", "text", "raw"].map((view) => {
+    const tab = button(doc, "view", `v:${view}`, () => views.onView(view), t(lang, `view.${view}`));
+    tab.setAttribute("aria-pressed", String(view === views.view));
+    return tab;
+  })));
+  if (views.view !== "visual") return root.replaceChildren(...nodes, ...fileViews(doc, views, lang));
   let zone = "";
   blocks.forEach((block, index) => {
     if (block.zone !== zone) {
@@ -163,7 +253,10 @@ export function renderDetail(doc, root, capture, opened, full, onToggle, onFull,
     const article = el(doc, "article", "block", header);
     if (open) {
       const body = el(doc, "div", "body");
-      body.textContent = block.note ? say(lang, "note", block.note) : full.get(index) ?? block.preview;
+      const whole = full.get(index);
+      if (block.note) body.textContent = say(lang, "note", block.note);
+      else if (whole === undefined) body.textContent = block.preview;
+      else paintText(doc, body, whole, views.schedule);
       article.append(body);
       if (block.truncated && !full.has(index)) {
         article.append(button(doc, "more", `m:${index}`, () => onFull(index), t(lang, "showAll")));

@@ -36,6 +36,7 @@ let seconds = INTERVALS.includes(Number(stored("refresh"))) ? Number(stored("ref
 
 const state = {
   /** @type {any[]} */ sessions: [],
+  /** @type {any[]} */ omissions: [],
   /** @type {string | undefined} */ session: undefined,
   /** @type {any} */ data: undefined,
   /** @type {string | undefined} */ request: undefined,
@@ -43,6 +44,9 @@ const state = {
   /** @type {Set<string>} */ shut: new Set(),
   /** @type {Map<number, boolean>} */ opened: new Map(),
   /** @type {Map<number, string>} */ full: new Map(),
+  view: "visual",
+  /** @type {import("./render.js").Views["files"]} */ files: {},
+  /** @type {Set<string>} */ shown: new Set(),
 };
 
 /** @param {string} url */
@@ -68,7 +72,7 @@ function keepingFocus(/** @type {() => void} */ paint) {
 }
 
 const paintSessions = () =>
-  keepingFocus(() => renderSessions(document, panes.sessions, state.sessions, state.session, pickSession, lang));
+  keepingFocus(() => renderSessions(document, panes.sessions, state.sessions, state.session, pickSession, lang, state.omissions));
 
 const paintTurns = () =>
   keepingFocus(() => renderTurns(document, panes.turns, state.data, state.request, state.shut, pickRequest, (turn) => {
@@ -92,7 +96,39 @@ const paintDetail = () =>
       } catch (error) {
         message(panes.detail, /** @type {Error} */ (error).message);
       }
-    }, lang));
+    }, lang, {
+      view: state.view,
+      files: state.files,
+      shown: state.shown,
+      onView: (view) => {
+        state.view = view;
+        paintDetail();
+        void loadFiles();
+      },
+      onShowAll: (name) => {
+        state.shown.add(name);
+        paintDetail();
+      },
+    }));
+
+/** Pide los archivos que la vista elegida necesita y aún no tiene. */
+async function loadFiles() {
+  const { request: id, view, files } = state;
+  /** @type {("md" | "request" | "response")[]} */
+  const names = view === "raw" ? ["request", "response"] : view === "text" ? ["md"] : [];
+  const missing = names.filter((name) => files[name] === undefined);
+  if (!missing.length) return;
+  await Promise.all(missing.map(async (name) => {
+    try {
+      const response = await fetch(`/api/captures/${encodeURIComponent(String(id))}/files/${name}`);
+      files[name] = response.ok ? await response.text() : null;
+    } catch {
+      files[name] = null;
+    }
+  }));
+  // Si ya se eligió otra petición u otra vista, no se toca la pantalla.
+  if (state.files === files && state.view === view) paintDetail();
+}
 
 // Si la persona ya eligió otra cosa, la respuesta atrasada se descarta.
 /** @param {string} key */
@@ -118,6 +154,8 @@ async function pickRequest(id) {
   state.request = id;
   state.opened = new Map();
   state.full = new Map();
+  state.files = {};
+  state.shown = new Set();
   paintTurns();
   message(panes.detail, t(lang, "loading"));
   try {
@@ -128,6 +166,7 @@ async function pickRequest(id) {
     state.capture = capture;
     panes.detail.scrollTop = 0;
     paintDetail();
+    void loadFiles();
     // En pantalla estrecha el detalle queda debajo de las listas.
     if (matchMedia("(max-width: 900px)").matches) panes.detail.scrollIntoView();
   } catch (error) {
@@ -151,7 +190,8 @@ function paintChrome() {
 function paintAll() {
   paintChrome();
   if (!state.sessions.length) {
-    message(panes.sessions, t(lang, "emptySessions"));
+    if (state.omissions.length) paintSessions();
+    else message(panes.sessions, t(lang, "emptySessions"));
     message(panes.turns, t(lang, "emptyTurns"));
     message(panes.detail, t(lang, "emptyDetail"));
     return;
@@ -166,10 +206,11 @@ function paintAll() {
 async function refresh() {
   if (document.hidden) return;
   try {
-    const { sessions } = await get("/api/sessions");
+    const { sessions, omissions } = await get("/api/sessions");
     status.textContent = "";
-    const changed = JSON.stringify(sessions) !== JSON.stringify(state.sessions);
+    const changed = JSON.stringify([sessions, omissions]) !== JSON.stringify([state.sessions, state.omissions]);
     state.sessions = sessions;
+    state.omissions = omissions;
     const key = state.session;
     if (!sessions.some((/** @type {any} */ s) => s.key === key)) {
       if (sessions.length) await pickSession(sessions[0].key);
@@ -207,7 +248,7 @@ autoButton.addEventListener("click", () => {
 
 paintChrome();
 try {
-  state.sessions = (await get("/api/sessions")).sessions;
+  ({ sessions: state.sessions, omissions: state.omissions } = await get("/api/sessions"));
   if (state.sessions.length) await pickSession(state.sessions[0].key);
   else paintAll();
 } catch (error) {

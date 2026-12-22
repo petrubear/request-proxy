@@ -4,46 +4,8 @@ import { test } from "node:test";
 import { MESSAGES } from "../../src/viewer/public/i18n.js";
 import { createRefresher } from "../../src/viewer/public/refresh.js";
 import { renderDetail, renderSessions, renderTurns } from "../../src/viewer/public/render.js";
+import { buttons, doc, dom, El, root } from "../helpers/fake-dom.ts";
 
-/** Lo mínimo del DOM que usa render.js. */
-class El {
-  tag: string;
-  children: El[] = [];
-  attributes: Record<string, string> = {};
-  style: Record<string, unknown> = {};
-  className = "";
-  own = "";
-  onclick?: () => void;
-  constructor(tag: string) {
-    this.tag = tag;
-  }
-  set textContent(value: string) {
-    this.own = value;
-    this.children = [];
-  }
-  get textContent(): string {
-    return this.own + this.children.map((c) => c.textContent).join(" ");
-  }
-  append(...nodes: El[]) {
-    this.children.push(...nodes);
-  }
-  replaceChildren(...nodes: El[]) {
-    this.children = nodes;
-  }
-  setAttribute(name: string, value: string) {
-    this.attributes[name] = value;
-  }
-  addEventListener(_: string, fn: () => void) {
-    this.onclick = fn;
-  }
-  all(): El[] {
-    return [this, ...this.children.flatMap((c) => c.all())];
-  }
-}
-const doc = { createElement: (tag: string) => new El(tag) } as unknown as Document;
-const root = () => new El("div");
-const dom = (el: El) => el as unknown as HTMLElement;
-const buttons = (el: El) => el.all().filter((e) => e.tag === "button");
 const hostile = '<script>alert(1)</script><img src=x onerror="alert(2)">';
 
 test("las sesiones se eligen con botones y el contenido queda como texto", () => {
@@ -99,7 +61,7 @@ test("cada bloque escribe su tipo, se pliega y ofrece el resto si está recortad
   assert.ok(!el.textContent.includes("oculto"));
   assert.ok(el.textContent.includes(hostile));
   assert.match(el.textContent, /2\.0 KB/);
-  const [system, , more] = buttons(el);
+  const [system, , more] = buttons(el).filter((b) => b.className !== "view");
   assert.equal(system!.attributes["aria-expanded"], "false");
   system!.onclick!();
   more!.onclick!();
@@ -154,4 +116,35 @@ test("la actualización automática no se solapa y se puede apagar", async () =>
   refresher.set(0);
   await queue.shift()!();
   assert.equal(queue.length, 0);
+});
+
+const omission = { from: "2026-01-01T10:00:00.000Z", to: "2026-01-01T10:00:05.000Z", method: "POST", path: "/v1/messages", status: "429 complete", count: 7 };
+
+test("las omisiones se ven en la sesión, en sus turnos y sin sesión", () => {
+  const sessions = root();
+  const list = [{ key: "k", name: "n", lastAt: "2026-01-01T10:00:00.000Z", count: 1, problems: 0, omitted: 7 }];
+  renderSessions(doc, dom(sessions), list, undefined, () => {}, "es", [{ ...omission, count: 3 }]);
+  assert.match(sessions.textContent, /7 omitidas/);
+  assert.match(sessions.textContent, /Omisiones sin sesión.*Peticiones repetidas sin capturar: 3.*POST \/v1\/messages.*429 complete/s);
+  const turns = root();
+  renderTurns(doc, dom(turns), { turns: [], unassigned: [], omissions: [omission] }, undefined, new Set(), () => {}, () => {}, "es");
+  assert.match(turns.textContent, /Peticiones repetidas sin capturar: 7.*POST \/v1\/messages.*429 complete/s);
+  // Sin capturas también se muestran.
+  const empty = root();
+  renderSessions(doc, dom(empty), [], undefined, () => {}, "es", [omission]);
+  assert.match(empty.textContent, /Omisiones sin sesión/);
+});
+
+test("el detalle avisa arriba de errores, truncado y partes no interpretadas", () => {
+  const block = (key: string) => ({ zone: "res", kind: "other", label: { key }, bytes: 1, preview: "x", collapsed: true, truncated: false });
+  const meta = { id: "a", startedAt: "2026-01-01T10:00:00.000Z", durationMs: 5, status: 200, outcome: "client-cut" };
+  const el = root();
+  renderDetail(doc, dom(el), { meta, blocks: [block("incomplete"), block("unhandled"), block("raw"), block("encoded")] }, new Map(), new Map(), () => {}, () => {}, "es");
+  const notices = el.all().filter((e) => e.className === "notice").map((e) => e.textContent).join("\n");
+  assert.match(notices, /Cancelada/);
+  assert.match(notices, /truncada/);
+  assert.match(notices, /no se interpretó/);
+  const ok = root();
+  renderDetail(doc, dom(ok), { meta: { ...meta, outcome: "complete" }, blocks: [] }, new Map(), new Map(), () => {}, () => {}, "es");
+  assert.equal(ok.all().filter((e) => e.className === "notice").length, 0);
 });

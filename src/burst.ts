@@ -5,6 +5,7 @@ export interface EpisodeInfo {
   method: string;
   path: string;
   status: string;
+  session?: string;
 }
 
 export interface Episode extends EpisodeInfo {

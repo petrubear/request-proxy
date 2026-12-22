@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import path from "node:path";
 import { buildBlocks, type Kind, type Message } from "./blocks.ts";
+import { parseOmitted } from "./omitted.ts";
 import { classify, findAnchor, groupTurns, type Anchor, type Aux } from "./turns.ts";
 
 const FILE = /^(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-[0-9a-f]{6}(?:_[A-Za-z0-9-]+)?)\.(md|request\.json|response\.json|request\.bin|response\.bin)$/;
@@ -33,22 +34,26 @@ interface Summary {
 }
 
 /** Lee un archivo regular; no sigue enlaces simbólicos. */
-async function read(file: string, limit?: number): Promise<string | undefined> {
+async function readBytes(file: string, limit?: number): Promise<Buffer | undefined> {
   let handle;
   try {
     handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
     const info = await handle.stat();
     if (!info.isFile()) return undefined;
-    if (limit === undefined) return await handle.readFile("utf8");
+    if (limit === undefined) return await handle.readFile();
     const buffer = Buffer.alloc(Math.min(limit, info.size));
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-    return buffer.toString("utf8", 0, bytesRead);
+    return buffer.subarray(0, bytesRead);
   } catch {
     return undefined;
   } finally {
     await handle?.close();
   }
 }
+
+const read = async (file: string, limit?: number) => (await readBytes(file, limit))?.toString("utf8");
+
+const FILES = new Map([["md", "md"], ["request", "request.json"], ["response", "response.json"]]);
 
 function parse(text: string | undefined): Json | null | undefined {
   if (text === undefined) return undefined;
@@ -225,8 +230,12 @@ export function createLibrary(logDir: string) {
     return key;
   }
 
+  const omissions = async () => parseOmitted((await read(path.join(logDir, "omitted.log"))) ?? "");
+  const total = (list: { count: number }[]) => list.reduce((sum, o) => sum + o.count, 0);
+
   return {
     async sessions() {
+      const omitted = await omissions();
       const groups = await grouped();
       const out = await inBatches([...groups], async ([key, list]) => ({
         key,
@@ -235,8 +244,13 @@ export function createLibrary(logDir: string) {
         lastAt: list.at(-1)!.startedAt,
         count: list.length,
         problems: list.filter(hasProblem).length,
+        omitted: total(omitted.filter((o) => o.session === key)),
       }), 4);
-      return out.sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+      return {
+        sessions: out.sort((a, b) => b.lastAt.localeCompare(a.lastAt)),
+        // Las que no se pueden colgar de una sesión no deben perderse.
+        omissions: omitted.filter((o) => !o.session || !groups.has(o.session)),
+      };
     },
 
     async session(key: string) {
@@ -266,7 +280,14 @@ export function createLibrary(logDir: string) {
       return {
         turns: turns.map((t) => ({ ...t, requests: t.requests.map((id) => byId.get(id)!) })),
         unassigned: rows.filter((r) => !assigned.has(r.head.id)).map((r) => byId.get(r.head.id)!),
+        omissions: (await omissions()).filter((o) => o.session === key),
       };
+    },
+
+    /** Un archivo de la captura tal como está en disco. */
+    async file(id: string, name: string) {
+      const ext = FILES.get(name);
+      return ext && FILE.test(`${id}.md`) ? readBytes(file(id, ext)) : undefined;
     },
 
     /** Bloques completos de una captura; undefined si no existe. */

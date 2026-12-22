@@ -35,4 +35,11 @@ Los JSON contienen solo el body, nunca cabeceras. Sin body: `null`. La clave `_p
 solo cuando hace falta: `truncated`, `unhandled` (eventos sin interpretar), `raw` (no era JSON
 ni SSE) o `encoding` y `base64` (no se pudo descomprimir).
 
-`omitted.log`: hora de inicio, hora de fin, método, ruta oculta, estado y número omitido.
+`omitted.log`: hora de inicio, hora de fin, método, ruta oculta, estado, sesión (si llegó) y
+número omitido:
+
+```text
+<desde> <hasta> <método> <ruta> <estado> <resultado> [sesion=<id>] omitidas=<n>
+```
+
+Cada sesión cuenta sus repeticiones por separado.

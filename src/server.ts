@@ -70,6 +70,8 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
 
   function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
     const startedAt = new Date();
+    // Viene del cliente y acaba en omitted.log: solo letras, números y guiones.
+    const session = req.headers[target.sessionHeader]?.toString().replace(/[^A-Za-z0-9-]/g, "").slice(0, 128) || undefined;
     const method = req.method ?? "GET";
     const url = req.url ?? "/";
     const requestChunks: Buffer[] = [];
@@ -94,8 +96,8 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
       if (!target.isCapturable(method, url)) return log(`${line}  (no capturada)`);
       // Antes de formatear: un bucle no debe costar CPU ni disco.
       const result = `${status ?? "sin respuesta"} ${outcome}`;
-      const key = `${method} ${url} ${result} ${bodyHash.digest("hex")}`;
-      if (burst.omit(key, { method, path: shownPath, status: result }, Date.now())) return;
+      const key = `${session} ${method} ${url} ${result} ${bodyHash.digest("hex")}`;
+      if (burst.omit(key, { method, path: shownPath, status: result, session }, Date.now())) return;
       try {
         const rendered = await renderCapture({
           meta: {

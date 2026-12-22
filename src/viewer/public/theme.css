@@ -40,6 +40,7 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 #status:empty { display: none; }
 .heading { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; color: var(--sub0); }
 .title { margin: 0; font-size: 20px; }
+div.notice { display: flex; flex-direction: column; gap: 4px; }
 .meta { font-size: 12px; color: var(--sub0); overflow-wrap: anywhere; }
 p.meta { margin: 4px 0; }
 .good { color: var(--green); font-weight: 600; }
@@ -65,6 +66,13 @@ p.meta { margin: 4px 0; }
   font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .more { margin: 0 14px 12px; }
+.views { display: flex; gap: 6px; margin: 12px 0; }
+.view { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--item); }
+.view[aria-pressed="true"] { border-color: var(--blue); background: var(--sel); font-weight: 600; }
+.file-name { margin: 0; padding: 10px 14px; text-transform: none; }
+.body:has(.chunk) { white-space: normal; }
+.chunk { white-space: pre-wrap; content-visibility: auto; contain-intrinsic-size: auto 500px; }
+.chunk:only-child { content-visibility: visible; }
 
 .kind-system { --kind: var(--lavender); }
 .kind-tools, .kind-history, .kind-other { --kind: var(--sub0); }

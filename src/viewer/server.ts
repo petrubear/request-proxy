@@ -55,7 +55,7 @@ export async function createViewer({ logDir, port, log = console.log }: ViewerOp
 
   async function api(res: http.ServerResponse, parts: string[]): Promise<void> {
     const [kind, key, sub, index] = parts;
-    if (kind === "sessions" && parts.length === 1) return json(res, { sessions: await library.sessions() });
+    if (kind === "sessions" && parts.length === 1) return json(res, await library.sessions());
     if (kind === "sessions" && parts.length === 2) {
       const data = await library.session(key!);
       return data ? json(res, data) : refuse(res, 404, "No existe la sesión");
@@ -65,6 +65,10 @@ export async function createViewer({ logDir, port, log = console.log }: ViewerOp
       if (capture && parts.length === 2) return json(res, { ...capture, blocks: capture.blocks.map(preview) });
       const block = /^\d+$/.test(index ?? "") ? capture?.blocks[Number(index)] : undefined;
       if (block) return json(res, { text: block.text });
+    }
+    if (kind === "captures" && parts.length === 4 && sub === "files") {
+      const content = await library.file(key!, index!);
+      if (content) return send(res, 200, "text/plain", content);
     }
     return refuse(res, 404, "No encontrado");
   }

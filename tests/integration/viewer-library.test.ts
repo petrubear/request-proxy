@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { appendFile, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rm, stat, symlink, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { fakeId, reply, SESSION, toolResult, toolUse, user, writeFake } from "../helpers/fake-logs.ts";
@@ -140,4 +140,23 @@ test("una captura del formato anterior se señala en la lista y al abrirla", asy
   const data = await json(`/api/sessions/${SESSION}`);
   assert.equal(data.unassigned[0].issue, "oldFormat");
   assert.equal((await json(`/api/captures/${id}`)).meta.issue, "oldFormat");
+});
+
+test("las omisiones van a su sesión y las que no tienen sesión conocida quedan a la vista", async (t) => {
+  const { root, logDir, json } = await viewer(t);
+  await writeFake(logDir, { n: 1, session: SESSION });
+  const line = (extra: string, n: number) =>
+    `2026-01-01T10:00:00.000Z 2026-01-01T10:00:05.000Z POST /v1/messages 429 complete ${extra}omitidas=${n}\n`;
+  await writeFile(path.join(logDir, "omitted.log"), line(`sesion=${SESSION} `, 7) + line(`sesion=${SESSION} `, 2) + line("", 3) + line("sesion=borrada ", 4));
+  const list = await json("/api/sessions");
+  assert.equal(list.sessions[0].omitted, 9);
+  assert.deepEqual(list.omissions.map((o: { count: number }) => o.count), [3, 4]);
+  const session = await json(`/api/sessions/${SESSION}`);
+  assert.deepEqual(session.omissions.map((o: { count: number }) => o.count), [7, 2]);
+
+  // Un enlace simbólico no se lee.
+  await writeFile(path.join(root, "otro"), line("", 99));
+  await unlink(path.join(logDir, "omitted.log"));
+  await symlink(path.join(root, "otro"), path.join(logDir, "omitted.log"));
+  assert.deepEqual((await json("/api/sessions")).omissions, []);
 });

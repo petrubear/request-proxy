@@ -26,6 +26,20 @@ test("un bucle de 1000 idénticas da 20 capturas y un registro", async (t) => {
   assert.match(lines[0]!, /POST \/v1\/messages\?key=\[oculto\] 200 complete omitidas=980$/);
 });
 
+test("cada sesión cuenta aparte y omitted.log la nombra", async (t) => {
+  const { proxy, captures, logDir } = await setup(t);
+  for (const session of ["sesion-uno-completa", "sesion-dos/../<x>"]) {
+    const headers = { "x-claude-code-session-id": session };
+    for (let i = 0; i < 25; i++) await send(proxy.port, "/v1/messages", { headers, body: "{}" });
+  }
+  await proxy.close();
+  assert.equal((await captures()).length, 40);
+  const lines = (await readFile(path.join(logDir, "omitted.log"), "utf8")).trim().split("\n").sort();
+  assert.equal(lines.length, 2);
+  assert.match(lines.join("\n"), /200 complete sesion=sesion-dosx omitidas=5$/m);
+  assert.match(lines.join("\n"), /200 complete sesion=sesion-uno-completa omitidas=5$/m);
+});
+
 test("formatear un body de 20 MB no detiene otro stream", async (t) => {
   // Parecido a una conversación real: historial largo y una imagen en base64.
   const messages = Array.from({ length: 4000 }, (_, i) => ({

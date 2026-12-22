@@ -47,3 +47,10 @@ test("el uso normal no se omite y flush cierra lo abierto", () => {
   assert.equal(episodes.length, 1);
   assert.equal(episodes[0]!.omitted, 10);
 });
+
+test("el episodio conserva la sesión", () => {
+  const { g, episodes } = guard();
+  for (let i = 0; i < 21; i++) g.omit("k", { ...info, session: "s1" }, i);
+  g.flush();
+  assert.equal(episodes[0]!.session, "s1");
+});

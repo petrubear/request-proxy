@@ -12,12 +12,12 @@ export interface CaptureFiles {
 }
 
 export async function appendOmitted(dir: string, episode: Episode): Promise<void> {
-  const { first, last, method, path: shownPath, status, omitted } = episode;
+  const { first, last, method, path: shownPath, status, session, omitted } = episode;
   const times = `${new Date(first).toISOString()} ${new Date(last).toISOString()}`;
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await appendFile(
     path.join(dir, "omitted.log"),
-    `${times} ${method} ${shownPath} ${status} omitidas=${omitted}\n`,
+    `${times} ${method} ${shownPath} ${status} ${session ? `sesion=${session} ` : ""}omitidas=${omitted}\n`,
     { mode: 0o600 },
   );
 }
