@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>request-proxy</title>
+  <link rel="stylesheet" href="/theme.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <nav class="pane nav">
+      <div class="brand"><strong>request-proxy</strong></div>
+      <div class="controls">
+        <button type="button" id="theme"></button>
+        <button type="button" id="language"></button>
+        <button type="button" id="auto"></button>
+      </div>
+      <p class="bad" id="status" role="status"></p>
+      <h2 class="heading" data-i18n="sessions">Sessions</h2>
+      <div class="list" id="sessions"></div>
+    </nav>
+    <section class="pane middle">
+      <h2 class="heading" data-i18n="turns">Turns</h2>
+      <div class="list" id="turns"></div>
+    </section>
+    <main class="pane detail" id="detail"></main>
+  </div>
+</body>
+</html>

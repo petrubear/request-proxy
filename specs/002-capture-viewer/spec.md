@@ -108,8 +108,12 @@ peticiones repetidas que no se capturaron.
 - **FR-006**: La vista Visual MUST mostrar por separado lo enviado y lo recibido, en bloques
   con tipo (sistema, herramientas, historial, usuario, llamada, resultado, razonamiento,
   respuesta, error u otro), tamaño y contenido, plegables.
-- **FR-007**: Sistema, herramientas y el historial anterior al turno MUST aparecer plegados al
-  abrir; el historial se reúne en un solo bloque.
+- **FR-007**: Al abrir una petición MUST aparecer plegados todos los bloques salvo lo escrito
+  por la persona y el texto de la respuesta; el historial anterior se reúne en un solo bloque.
+- **FR-019**: La interfaz MUST estar en inglés por defecto, permitir cambiar a español y
+  recordar la elección. El contenido capturado no se traduce.
+- **FR-020**: El visor MUST ofrecer actualización automática cada 5, 10 o 30 segundos, apagada
+  por defecto, sin perder la sesión, la petición ni los bloques abiertos.
 - **FR-008**: El visor MUST ofrecer las vistas Visual, Texto y Raw.
 - **FR-009**: El visor MUST mostrar de cada petición hora, modelo, duración, estado, resultado
   e identificador, y una tira con la proporción de sus bloques en la lista.
@@ -163,12 +167,12 @@ peticiones repetidas que no se capturaron.
 ## Assumptions
 
 - Lo usa una sola persona en su propia máquina.
-- Las capturas nuevas aparecen al recargar la página.
+- Las capturas nuevas aparecen al recargar la página o con la actualización automática.
 - El visor puede abrirse sin que el proxy esté en marcha.
 - Las capturas no traen identificador de turno: se deduce, y la regla exacta se valida en el
   plan con capturas reales.
 - El visor no oculta nada más que lo que el proxy ya ocultó; los contenidos pueden incluir
   secretos escritos en la conversación.
 - Fuera de alcance: buscar, filtrar, editar, borrar, exportar, reenviar, acceso remoto,
-  actualización en vivo y capturas de Codex.
+  actualización instantánea (sin intervalo) y capturas de Codex.
 - La referencia visual está en [design/](./design/README.md).

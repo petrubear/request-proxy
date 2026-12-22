@@ -18,8 +18,8 @@ carpetas temporales; en el navegador solo `textContent`, sin `innerHTML` ni atri
 
 ## Phase 1: Setup
 
-- [ ] T001 Añadir el script `ui`=`tsx src/viewer/cli.ts` en `package.json`
-- [ ] T002 [P] Activar `allowJs` y `checkJs` en `tsconfig.json` para que `npm run typecheck` cubra `src/viewer/public/`; crear `tsconfig.web.json` solo si eso falla
+- [X] T001 Añadir el script `ui`=`tsx src/viewer/cli.ts` en `package.json`
+- [X] T002 [P] Activar `allowJs` y `checkJs` en `tsconfig.json` para que `npm run typecheck` cubra `src/viewer/public/`; crear `tsconfig.web.json` solo si eso falla
 
 ---
 
@@ -27,10 +27,10 @@ carpetas temporales; en el navegador solo `textContent`, sin `innerHTML` ni atri
 
 El acceso seguro va aquí para que el visor nunca sirva capturas sin protección.
 
-- [ ] T003 [P] Crear generador de capturas sintéticas (`.md`, `request.json`, `response.json` según `specs/001-proxy-capture/contracts/capture-files.md`, con las formas de mensaje de research.md §3) en `tests/helpers/fake-logs.ts`
-- [ ] T004 [P] Pruebas de acceso en `tests/integration/viewer-security.test.ts`: solo `127.0.0.1`; `Host`, `Origin` y `Sec-Fetch-Site` ajenos dan 403; métodos distintos de GET y HEAD dan 405; rutas estáticas con `..` dan 404; CSP, `nosniff`, `no-store` y ausencia de CORS en todas las respuestas
-- [ ] T005 Implementar servidor con esos controles y los archivos estáticos en `src/viewer/server.ts`
-- [ ] T006 Implementar en `src/viewer/app.ts` una función que reciba `logDir` (argumentos, puerto 8790, mensaje de arranque, puerto ocupado, carpeta ilegible), dejar `src/viewer/cli.ts` mínimo y crear `tests/helpers/run-viewer.ts` para arrancar con una carpeta de prueba; prueba en `tests/integration/viewer-cli.test.ts`
+- [X] T003 [P] Crear generador de capturas sintéticas (`.md`, `request.json`, `response.json` según `specs/001-proxy-capture/contracts/capture-files.md`, con las formas de mensaje de research.md §3) en `tests/helpers/fake-logs.ts`
+- [X] T004 [P] Pruebas de acceso en `tests/integration/viewer-security.test.ts`: solo `127.0.0.1`; `Host`, `Origin` y `Sec-Fetch-Site` ajenos dan 403; métodos distintos de GET y HEAD dan 405; rutas estáticas con `..` dan 404; CSP, `nosniff`, `no-store` y ausencia de CORS en todas las respuestas
+- [X] T005 Implementar servidor con esos controles y los archivos estáticos en `src/viewer/server.ts`
+- [X] T006 Implementar en `src/viewer/app.ts` una función que reciba `logDir` (argumentos, puerto 8790, mensaje de arranque, puerto ocupado, carpeta ilegible), dejar `src/viewer/cli.ts` mínimo y crear `tests/helpers/run-viewer.ts` para arrancar con una carpeta de prueba; prueba en `tests/integration/viewer-cli.test.ts`
 
 ---
 
@@ -42,23 +42,23 @@ El acceso seguro va aquí para que el visor nunca sirva capturas sin protección
 
 ### Tests (MANDATORY) ⚠️
 
-- [ ] T007 [P] [US1] Unitarias en `tests/unit/viewer-turns.test.ts`: ancla con cadena y con bloque `text`; recordatorios, mensajes `system`, `tool_result` e interrupciones no inician turno; dos "continúa" dan dos turnos; sugerencia y título marcados y asignados; sin ancla queda sin clasificar; cada captura exactamente una vez
-- [ ] T008 [P] [US1] Unitarias en `tests/unit/viewer-blocks.test.ts`: tipos y zonas de data-model.md, historial en un bloque plegado, sistema y herramientas plegados, razonamiento vacío, respuesta `null`, `_proxy.raw`, vista previa de 20 000 caracteres
-- [ ] T009 [P] [US1] Integración en `tests/integration/viewer-library.test.ts`: sesiones por id completo y orden; dos ids con los mismos 8 caracteres separados; `sin-sesion`; una cabecera de sesión imitada dentro del contenido se ignora; `.md` ausente, JSON dañado y formato `.bin` señalados; `logs/` vacía o inexistente; en las rutas de capturas y bloques un id válido da 200 y uno inválido, inexistente o enlace simbólico da 404; 1000 capturas de 150 KB listan en menos de 2 s; contenido de `logs/` idéntico tras usar todas las rutas
-- [ ] T010 [P] [US1] Unitarias en `tests/unit/viewer-render.test.ts` con un documento simulado: contenido con `<script>` queda como texto; tipo escrito en cada bloque; turnos y bloques plegables con `aria-expanded`; selección por botones
+- [X] T007 [P] [US1] Unitarias en `tests/unit/viewer-turns.test.ts`: ancla con cadena y con bloque `text`; recordatorios, mensajes `system`, `tool_result` e interrupciones no inician turno; dos "continúa" dan dos turnos; sugerencia y título marcados y asignados; sin ancla queda sin clasificar; cada captura exactamente una vez
+- [X] T008 [P] [US1] Unitarias en `tests/unit/viewer-blocks.test.ts`: tipos y zonas de data-model.md, historial en un bloque plegado, sistema y herramientas plegados, razonamiento vacío, respuesta `null`, `_proxy.raw`, vista previa de 20 000 caracteres
+- [X] T009 [P] [US1] Integración en `tests/integration/viewer-library.test.ts`: sesiones por id completo y orden; dos ids con los mismos 8 caracteres separados; `sin-sesion`; una cabecera de sesión imitada dentro del contenido se ignora; `.md` ausente, JSON dañado y formato `.bin` señalados; `logs/` vacía o inexistente; en las rutas de capturas y bloques un id válido da 200 y uno inválido, inexistente o enlace simbólico da 404; 1000 capturas de 150 KB listan en menos de 2 s; contenido de `logs/` idéntico tras usar todas las rutas
+- [X] T010 [P] [US1] Unitarias en `tests/unit/viewer-render.test.ts` con un documento simulado: contenido con `<script>` queda como texto; tipo escrito en cada bloque; turnos y bloques plegables con `aria-expanded`; selección por botones
 
 ### Implementation
 
-- [ ] T011 [P] [US1] Implementar ancla, turnos y auxiliares como funciones puras en `src/viewer/turns.ts`
-- [ ] T012 [P] [US1] Implementar bloques y vista previa en `src/viewer/blocks.ts`
-- [ ] T013 [US1] Implementar lectura de `logs/` (inicio del `.md`, nombre de sesión, caché por archivo, tamaño y fecha) en `src/viewer/library.ts`
-- [ ] T014 [US1] Añadir `/api/sessions`, `/api/sessions/<key>`, `/api/captures/<id>` y `/api/captures/<id>/blocks/<n>` en `src/viewer/server.ts`
-- [ ] T015 [US1] Crear la página de tres zonas, apilables en ancho estrecho, en `src/viewer/public/index.html`
-- [ ] T016 [US1] Implementar pintado de sesiones, turnos, peticiones con su tira y bloques en `src/viewer/public/render.js`
-- [ ] T017 [US1] Implementar carga y selección en `src/viewer/public/app.js`
-- [ ] T018 [P] [US1] Crear estilos PetruTheme oscuro y claro según `specs/002-capture-viewer/design/maqueta-a.dc.html`, con clases y foco visible, en `src/viewer/public/theme.css`
-- [ ] T019 [US1] Añadir botón de tema con elección recordada en `src/viewer/public/app.js`
-- [ ] T020 [US1] Abrir el visor en el navegador con datos sintéticos (`npx tsx tests/helpers/run-viewer.ts <carpeta>`) y con `logs/` (`npm run ui`), en ambos temas y ancho estrecho, comparar con la maqueta y corregir
+- [X] T011 [P] [US1] Implementar ancla, turnos y auxiliares como funciones puras en `src/viewer/turns.ts`
+- [X] T012 [P] [US1] Implementar bloques y vista previa en `src/viewer/blocks.ts`
+- [X] T013 [US1] Implementar lectura de `logs/` (inicio del `.md`, nombre de sesión, caché por archivo, tamaño y fecha) en `src/viewer/library.ts`
+- [X] T014 [US1] Añadir `/api/sessions`, `/api/sessions/<key>`, `/api/captures/<id>` y `/api/captures/<id>/blocks/<n>` en `src/viewer/server.ts`
+- [X] T015 [US1] Crear la página de tres zonas, apilables en ancho estrecho, en `src/viewer/public/index.html`
+- [X] T016 [US1] Implementar pintado de sesiones, turnos, peticiones con su tira y bloques en `src/viewer/public/render.js`
+- [X] T017 [US1] Implementar carga y selección en `src/viewer/public/app.js`
+- [X] T018 [P] [US1] Crear estilos PetruTheme oscuro y claro según `specs/002-capture-viewer/design/maqueta-a.dc.html`, con clases y foco visible, en `src/viewer/public/theme.css`
+- [X] T019 [US1] Añadir botón de tema con elección recordada en `src/viewer/public/app.js`
+- [X] T020 [US1] Abrir el visor en el navegador con datos sintéticos (`npx tsx tests/helpers/run-viewer.ts <carpeta>`) y con `logs/` (`npm run ui`), en ambos temas y ancho estrecho, comparar con la maqueta y corregir
 
 **Checkpoint**: MVP utilizable.
 

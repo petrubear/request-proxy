@@ -9,7 +9,8 @@
   "scripts": {
     "start": "tsx src/cli.ts",
     "test": "node --import tsx --test --test-timeout=20000 \"tests/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ui": "tsx src/viewer/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

@@ -16,7 +16,7 @@ con capturas: no se numeran los anteriores a la primera.
 
 ## Request
 `id`, `startedAt`, `title` (resumen de lo nuevo), `model`, `status`, `outcome`, `durationMs`,
-`aux` (`title`, `suggestion` o ninguno), `strip` (tipo y tamaño de cada bloque), `issue`
+`aux` (`title`, `suggestion`, `probe` o ninguno), `strip` (tipo y tamaño de cada bloque), `issue`
 (archivo ausente, dañado o formato anterior).
 
 ## Block

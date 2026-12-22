@@ -1,0 +1,82 @@
+/* Colores: paleta PetruTheme, roles oscuro y claro. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #13171b; --nav: #060809; --panel: #0c0e11; --card: #0c0e11; --item: #13171b; --sel: #1f262d;
+  --line: #2c363f; --surface: #1f262d; --text: #eef0f2; --sub1: #ccd1d7; --sub0: #a4adb7;
+  --lavender: #8393fc; --blue: #83b1fc; --peach: #fcb183; --yellow: #fcd583; --mauve: #b983fc;
+  --green: #8dfc83; --red: #fc83a5;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f7f8; --nav: #f7f7f8; --panel: #f7f7f8; --card: #ffffff; --item: #ffffff; --sel: #ffffff;
+  --line: #d1d0dd; --surface: #dcdce5; --text: #1d1d20; --sub1: #353347; --sub0: #504d6a;
+  --lavender: #3f57f3; --blue: #1166f0; --peach: #ba4e0c; --yellow: #936709; --mauve: #903ef3;
+  --green: #128108; --red: #db0e48;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; font-size: 14px;
+}
+button { font: inherit; color: var(--text); cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.app { display: flex; height: 100vh; }
+.pane { overflow-y: auto; min-width: 0; padding: 16px 12px; }
+.nav { flex: 0 0 270px; background: var(--nav); border-right: 1px solid var(--line); }
+.middle { flex: 0 0 340px; background: var(--panel); border-right: 1px solid var(--line); }
+.detail { flex: 1; padding: 20px 28px; }
+.list, .group, .requests { display: flex; flex-direction: column; gap: 6px; }
+.list { gap: 8px; }
+.requests { padding-left: 12px; border-left: 2px solid var(--line); }
+
+.brand { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.controls button, .more {
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--item);
+}
+.controls button[aria-pressed="true"] { border-color: var(--blue); }
+#status:empty { display: none; }
+.heading { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; color: var(--sub0); }
+.title { margin: 0; font-size: 20px; }
+.meta { font-size: 12px; color: var(--sub0); overflow-wrap: anywhere; }
+p.meta { margin: 4px 0; }
+.good { color: var(--green); font-weight: 600; }
+.bad { color: var(--red); font-weight: 600; }
+.notice { border: 1px solid var(--yellow); color: var(--yellow); border-radius: 8px; padding: 10px 12px; }
+
+.card, .turn { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; }
+.card { border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--item); }
+.card[aria-pressed="true"] { border-color: var(--blue); background: var(--sel); }
+.turn { min-height: 44px; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 8px 4px; }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+.prompt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.strip { display: flex; gap: 2px; height: 5px; margin-top: 4px; }
+.part { flex-basis: 0; border-radius: 2px; background: var(--kind); }
+
+.block { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+.block-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; background: none; text-align: left; }
+.label { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+.chip { font-size: 12px; font-weight: 600; border: 1px solid var(--kind); color: var(--kind); border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+.body {
+  padding: 12px 14px; border-top: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.more { margin: 0 14px 12px; }
+
+.kind-system { --kind: var(--lavender); }
+.kind-tools, .kind-history, .kind-other { --kind: var(--sub0); }
+.kind-user { --kind: var(--blue); }
+.kind-tool_use { --kind: var(--peach); }
+.kind-tool_result { --kind: var(--yellow); }
+.kind-thinking { --kind: var(--mauve); }
+.kind-text { --kind: var(--green); }
+.kind-error { --kind: var(--red); }
+
+@media (max-width: 900px) {
+  .app { flex-direction: column; height: auto; }
+  .pane { overflow: visible; }
+  .nav, .middle { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
+}

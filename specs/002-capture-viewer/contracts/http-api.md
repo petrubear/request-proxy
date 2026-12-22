@@ -11,7 +11,7 @@ ilegible: mensaje claro y código 1.
 
 | Ruta | Respuesta |
 |------|-----------|
-| `/`, `/app.js`, `/render.js`, `/theme.css` | página estática |
+| `/`, `/app.js`, `/render.js`, `/i18n.js`, `/refresh.js`, `/theme.css` | página estática |
 | `/api/sessions` | lista de `Session` y omisiones sin sesión |
 | `/api/sessions/<key>` | `turns`, `unassigned`, `omissions` |
 | `/api/captures/<id>` | metadatos y bloques con vista previa |
@@ -24,6 +24,8 @@ ilegible: mensaje claro y código 1.
 | Otro método | 405 |
 | Id o ruta no válidos o inexistentes | 404 |
 
+`Sec-Fetch-Site` solo puede faltar o ser `none` o `same-origin`.
+
 Cabeceras de seguridad en todas las respuestas (research.md §6). Sin CORS.
 
 ## Cambio en `omitted.log`
@@ -31,3 +33,6 @@ Cabeceras de seguridad en todas las respuestas (research.md §6). Sin CORS.
 ```text
 <desde> <hasta> <método> <ruta> <estado> <resultado> sesion=<id> omitidas=<n>
 ```
+
+Los textos de interfaz viajan como claves (`{key, name, n}` y códigos de aviso); los traduce
+el navegador.
