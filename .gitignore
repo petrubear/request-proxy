@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Proxy captures (full prompts, responses and possibly credentials)
+logs/
+
+# Local agent/provider choice
+.agent-choice.json
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+
+# Test coverage
+coverage/
+
+# Debug logs
+*.log
+npm-debug.log*
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
