@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import path from "node:path";
 import { buildBlocks, type Kind, type Message } from "./blocks.ts";
+import * as codex from "./codex.ts";
 import { parseOmitted } from "./omitted.ts";
 import { classify, findAnchor, groupTurns, type Anchor, type Aux } from "./turns.ts";
 
@@ -10,6 +11,8 @@ const NO_SESSION = "sin-sesion";
 const OLD_FORMAT = "oldFormat";
 const HEAD_LIMIT = 64 * 1024;
 const TITLE_LIMIT = 8 * 1024;
+/** Margen entre una sesión de Codex y la petición de su título. */
+const TITLE_WINDOW_MS = 60_000;
 
 type Json = Record<string, any>;
 type Parts = Set<string>;
@@ -21,6 +24,9 @@ interface Head {
   outcome?: string;
   durationMs: number;
   session?: string;
+  agent?: string;
+  /** Petición de título de Codex, que llega con otra sesión. */
+  titleThread?: boolean;
   issue?: string;
 }
 
@@ -30,6 +36,7 @@ interface Summary {
   anchor?: Anchor;
   title: Message;
   strip: { kind: Kind; bytes: number }[];
+  failed?: boolean;
   issue?: string;
 }
 
@@ -81,7 +88,9 @@ function parseHead(id: string, md: string): Head {
     status: field("status") ? Number(field("status")) : undefined,
     outcome: field("outcome"),
     durationMs: Number(field("duration_ms") ?? 0),
-    session: /^x-claude-code-session-id: (.+)$/im.exec(headers ?? "")?.[1]?.trim(),
+    session: /^(?:x-claude-code-session-id|session-id): (.+)$/im.exec(headers ?? "")?.[1]?.trim(),
+    agent: field("target"),
+    titleThread: parse(/^x-codex-turn-metadata: (.+)$/im.exec(headers ?? "")?.[1])?.thread_source === "thread_title",
     issue: front === undefined ? "badMd" : undefined,
   };
 }
@@ -89,6 +98,9 @@ function parseHead(id: string, md: string): Head {
 const startFromId = (id: string) => `${id.slice(0, 13)}:${id.slice(14, 16)}:${id.slice(17, 19)}.${id.slice(20, 23)}Z`;
 const hasProblem = (h: Head) => (h.status ?? 0) >= 400 || (h.outcome !== undefined && h.outcome !== "complete");
 const excerpt = (text: string) => (text.length > 80 ? `${text.slice(0, 80)}…` : text);
+
+const blocksOf = (request: Json | null | undefined, response: Json | null | undefined, anchor: number | undefined) =>
+  codex.isCodexRequest(request) ? codex.blocks(request!, response) : buildBlocks(request, response, anchor);
 
 /** Resume lo que aporta la petición. */
 function describe(request: Json, response: Json | null | undefined, aux: Aux | undefined): Message {
@@ -169,8 +181,42 @@ export function createLibrary(logDir: string) {
       const key = matches.length === 1 ? matches[0]! : short;
       groups.set(key, [...(groups.get(key) ?? []), h]);
     }
+    await joinTitles(groups);
     for (const list of groups.values()) list.sort((a, b) => a.id.localeCompare(b.id));
     return groups;
+  }
+
+  const requestOf = async (h: Head) => parse(await read(file(h.id, "request.json")));
+  const promptOf = async (h: Head) => {
+    const request = await requestOf(h);
+    return request && codex.isCodexRequest(request) ? codex.anchor(request)?.text : undefined;
+  };
+  const joined = new Map<string, string>();
+
+  /** Une cada título de Codex a su sesión, solo si no hay duda de cuál es. */
+  async function joinTitles(groups: Map<string, Head[]>): Promise<void> {
+    for (const [key, list] of [...groups]) {
+      if (!list.every((h) => h.titleThread)) continue;
+      const title = list[0]!;
+      let target = joined.get(title.id);
+      if (!target) {
+        const prompt = await promptOf(title);
+        const found: string[] = [];
+        for (const [other, heads] of groups) {
+          const start = heads.reduce((a, b) => (a.id < b.id ? a : b));
+          const near = Math.abs(Date.parse(start.startedAt) - Date.parse(title.startedAt)) <= TITLE_WINDOW_MS;
+          if (other === key || !near || start.titleThread || !start.agent?.startsWith("codex")) continue;
+          const asked = await promptOf(start);
+          if (asked && prompt?.includes(asked.slice(0, 200))) found.push(other);
+        }
+        if (found.length !== 1) continue;
+        joined.set(title.id, (target = found[0]!));
+      }
+      const into = groups.get(target);
+      if (!into) continue;
+      into.push(...list);
+      groups.delete(key);
+    }
   }
 
   async function summary(h: Head): Promise<Summary> {
@@ -185,15 +231,17 @@ export function createLibrary(logDir: string) {
     if (!request) {
       value = { title: { key: "noContent" }, strip: [], issue: old ? OLD_FORMAT : h.issue ?? "badRequest" };
     } else {
-      const aux = classify(request, response);
-      const anchor = findAnchor(request.messages);
+      const isCodex = codex.isCodexRequest(request);
+      const aux = isCodex ? codex.classify(request) : classify(request, response);
+      const anchor = isCodex ? codex.anchor(request) : findAnchor(request.messages);
       value = {
         model: request.model,
         aux,
+        ...(isCodex && codex.failed(response) && { failed: true }),
         // Solo el principio: el texto completo no hace falta para agrupar.
-        anchor: anchor && { index: anchor.index, text: anchor.text.slice(0, 500) },
-        title: describe(request, response, aux),
-        strip: buildBlocks(request, response, anchor?.index).map(({ kind, bytes }) => ({ kind, bytes })),
+        anchor: anchor && { ...anchor, text: anchor.text.slice(0, 500) },
+        title: isCodex ? codex.describe(request, response, aux) : describe(request, response, aux),
+        strip: blocksOf(request, response, anchor?.index).map(({ kind, bytes }) => ({ kind, bytes })),
         issue: h.issue ?? (response === undefined ? "badResponse" : undefined),
       };
     }
@@ -216,6 +264,10 @@ export function createLibrary(logDir: string) {
   }
 
   async function findName(key: string, list: Head[]): Promise<string> {
+    for (const h of list.filter((h) => h.titleThread)) {
+      const title = codex.titleOf(parse(await read(file(h.id, "response.json"))));
+      if (title) return title;
+    }
     for (const h of list) {
       const info = await lstat(file(h.id, "response.json")).catch(() => undefined);
       if (!info?.isFile() || info.size > TITLE_LIMIT) continue;
@@ -224,7 +276,8 @@ export function createLibrary(logDir: string) {
       return JSON.parse(response!.content.find((b: Json) => b.type === "text").text).title;
     }
     for (const h of list.slice(0, 3)) {
-      const anchor = findAnchor(parse(await read(file(h.id, "request.json")))?.messages);
+      const request = await requestOf(h);
+      const anchor = codex.isCodexRequest(request) ? codex.anchor(request!) : findAnchor(request?.messages);
       if (anchor) return excerpt(anchor.text);
     }
     return key;
@@ -243,6 +296,7 @@ export function createLibrary(logDir: string) {
         startedAt: list[0]!.startedAt,
         lastAt: list.at(-1)!.startedAt,
         count: list.length,
+        agents: [...new Set(list.map((h) => h.agent).filter(Boolean))].sort(),
         problems: list.filter(hasProblem).length,
         omitted: total(omitted.filter((o) => o.session === key)),
       }), 4);
@@ -260,11 +314,12 @@ export function createLibrary(logDir: string) {
       const byId = new Map(rows.map(({ head: h, anchor, issue, ...rest }) => [h.id, {
         ...rest,
         id: h.id,
+        agent: h.agent,
         startedAt: h.startedAt,
         status: h.status,
         outcome: h.outcome,
         durationMs: h.durationMs,
-        problem: hasProblem(h),
+        problem: hasProblem(h) || Boolean(rest.failed),
         issue,
       }]));
       // Sin metadatos fiables no se asigna turno.
@@ -308,9 +363,10 @@ export function createLibrary(logDir: string) {
       return {
         meta: {
           id, startedAt: h.startedAt, status: h.status, outcome: h.outcome,
-          durationMs: h.durationMs, model: request?.model, session: h.session, issue,
+          durationMs: h.durationMs, model: request?.model, session: h.session, agent: h.agent, issue,
+          ...(codex.isCodexRequest(request) && codex.failed(response) && { failed: true }),
         },
-        blocks: request ? buildBlocks(request, response, anchor?.index) : [],
+        blocks: request ? blocksOf(request, response, anchor?.index) : [],
       };
     },
   };

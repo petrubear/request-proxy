@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { redactHeaders, redactPath } from "../../src/redact.ts";
+import { HIDDEN, redactHeaders, redactPath } from "../../src/redact.ts";
 
 test("oculta credenciales de cabeceras", () => {
   const names = [
@@ -21,4 +21,11 @@ test("oculta los valores de la query salvo beta", () => {
   assert.equal(redactPath("/v1/messages?beta=true&key=SENTINEL"), "/v1/messages?beta=true&key=[oculto]");
   assert.equal(redactPath("/v1/messages?SENTINEL"), "/v1/messages?[oculto]");
   assert.equal(redactPath("/v1/messages"), "/v1/messages");
+});
+
+test("oculta el estado de turno de Codex en petición y respuesta", () => {
+  assert.deepEqual(redactHeaders(["x-codex-turn-state", "SENTINEL", "session-id", "abc"]), [
+    ["x-codex-turn-state", HIDDEN],
+    ["session-id", "abc"],
+  ]);
 });

@@ -26,6 +26,8 @@ ilegible: mensaje claro y código 1.
 
 `Sec-Fetch-Site` solo puede faltar o ser `none` o `same-origin`.
 
+Cada sesión trae `agents`; cada petición y detalle, `agent`.
+
 Cabeceras de seguridad en todas las respuestas (research.md §6). Sin CORS.
 
 ## Cambio en `omitted.log`

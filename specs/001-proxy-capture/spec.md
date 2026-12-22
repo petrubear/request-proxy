@@ -181,12 +181,12 @@ sin permiso de escritura en `logs`, y leer los mensajes.
 - Quedan fuera el acceso remoto y la edición o el reenvío de capturas.
 - Orden de construcción: primero Claude Code, ya probado con un agente real en la
   herramienta de referencia; después Codex.
-- El soporte de Codex queda pospuesto (2026-12-21). Lo que FR-006, FR-017 y SC-001 piden
-  para Codex no forma parte de la entrega actual.
+- El soporte de Codex se pospuso el 2026-12-21 y se retomó el 2026-12-22. El uso con clave
+  API no está verificado.
 - Kiro CLI queda fuera de esta versión. Cuando el proxy funcione se probará si permite
   redirigir su tráfico (no está comprobado) y, si es así, se especificará aparte.
 - Otros agentes y destinos personalizados quedan fuera de esta versión.
-- La persona elige el destino al arrancar y el proxy puede recordar la elección.
+- La persona puede elegir un destino al arrancar; sin elegirlo, el proxy atiende a todos.
 - El contenido de las peticiones y respuestas puede incluir secretos escritos en la
   conversación; no se garantiza que las capturas estén saneadas.
 - No hay borrado automático de capturas; la persona gestiona la carpeta `logs`.

@@ -1,7 +1,8 @@
 # Research: Visor web de capturas
 
 ## 1. Proceso y arranque
-- **Decision**: `npm run ui -- [--port N]`, puerto 8790, proceso independiente del proxy.
+- **Decision**: `npm run ui -- [--port N]`, puerto 8790, proceso independiente del proxy. Desde el
+  2026-12-22 `npm start` también lo lanza, como proceso hijo.
 - **Rationale**: un fallo del visor no toca el tráfico y se puede abrir sin el proxy.
 - **Alternatives**: servirlo desde el proxy (mezcla rutas y riesgos).
 
@@ -26,6 +27,15 @@ Observado en capturas reales:
 - **Sin evidencia todavía**: subagentes, compactación del historial, carga de skills y
   mensajes enviados mientras corre una herramienta. Se prueban a mano; si fallan, se ajusta
   la regla. Una compactación puede partir un turno en dos.
+
+### Codex
+Observado en capturas reales (2026-12-22), sin más heurísticas que estas:
+- La sesión llega en `session-id`; el turno en `client_metadata.turn_id` y en cada elemento.
+- `content_item_kinds` marca cada parte: solo `user.text` es de la persona. AGENTS.md y el
+  entorno llegan como otras partes del mensaje `user`.
+- Las herramientas van en elementos `additional_tools` dentro de `input`.
+- El título se pide en un hilo aparte (`thread_source: thread_title`) con esquema `{title}`.
+- **Sin evidencia todavía**: subagentes y compactación.
 
 ## 4. Sesiones y rendimiento
 - **Decision**: para listar se lee solo el inicio de cada `.md`, hasta `## Parámetros`

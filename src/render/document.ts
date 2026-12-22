@@ -1,7 +1,13 @@
 import { promisify } from "node:util";
 import zlib from "node:zlib";
-import { parseResponse, renderAnthropic } from "./anthropic.ts";
+import * as anthropic from "./anthropic.ts";
 import { fence, type View } from "./markdown.ts";
+import * as openai from "./openai.ts";
+
+const FORMATS = {
+  anthropic: { parse: anthropic.parseResponse, render: anthropic.renderAnthropic },
+  openai: { parse: openai.parseResponse, render: openai.renderOpenAI },
+};
 
 export type Outcome = "complete" | "upstream-cut" | "client-cut" | "shutdown" | "upstream-error";
 
@@ -16,7 +22,7 @@ export interface Exchange {
     status: number | undefined;
     outcome: Outcome;
   };
-  format: "anthropic";
+  format: "anthropic" | "openai";
   requestHeaders: [string, string][];
   responseHeaders: [string, string][];
   requestBody: Buffer;
@@ -89,7 +95,7 @@ const headerList = (headers: [string, string][]) =>
 export async function renderCapture(exchange: Exchange) {
   const request = await decode(exchange.requestHeaders, exchange.requestBody);
   const response = await decode(exchange.responseHeaders, exchange.responseBody);
-  const parsed = response.failed ? response.failed.value : parseResponse(response.text);
+  const parsed = response.failed ? response.failed.value : FORMATS[exchange.format].parse(response.text);
   return {
     request: toFile(request.failed ? request.failed.value : parseRequest(request.text)),
     response: toFile(parsed),
@@ -101,7 +107,7 @@ function renderDocument(exchange: Exchange, request: Decoded, response: Decoded,
   const { meta } = exchange;
   let view: View;
   try {
-    view = renderAnthropic(request.text, parsed);
+    view = FORMATS[exchange.format].render(request.text, parsed);
   } catch (error) {
     const note = `> No se pudo interpretar el formato (${(error as Error).message}).`;
     view = { messages: `${note}\n\n${fence(request.text)}`, response: fence(response.text) };

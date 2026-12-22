@@ -2,4 +2,6 @@
 import { run } from "../../src/app.ts";
 
 const [logDir, upstream, ...argv] = process.argv.slice(2);
-await run(argv, { logDir: logDir!, upstream: new URL(upstream!) });
+// Sin UI_PORT no se levanta el visor: las pruebas no deben ocupar el 8790.
+const uiPort = process.env.UI_PORT === undefined ? undefined : Number(process.env.UI_PORT);
+await run(argv, { logDir: logDir!, upstream: new URL(upstream!), uiPort });

@@ -9,7 +9,7 @@ Cubre: turnos y auxiliares con datos sintéticos, cada captura una sola vez, con
 acceso, `logs/` sin cambios tras el uso, pintado sin HTML, 1000 capturas y 20 MB.
 
 ## Manual
-1. `npm run ui` y abrir la dirección que muestra.
+1. `npm start` (proxy y visor) o `npm run ui` (solo visor) y abrir la dirección del visor.
 2. Recorrer sesión, turno y petición; alternar Visual, Texto y Raw; comparar con los archivos.
 3. Cambiar de tema, recargar y comprobar que se recuerda. Probar en ancho estrecho y solo
    con teclado.

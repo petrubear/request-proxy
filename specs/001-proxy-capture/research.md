@@ -23,16 +23,33 @@
 |---------|-----------|---------------------------|
 | Claude Code | `api.anthropic.com` | `ANTHROPIC_BASE_URL=http://127.0.0.1:8787 ENABLE_TOOL_SEARCH=true claude` |
 | Codex, suscripción | `chatgpt.com` | `codex -c openai_base_url='http://127.0.0.1:8787/backend-api/codex'` |
-| Codex, clave API | `api.openai.com` | `codex -c openai_base_url='http://127.0.0.1:8787/v1'` |
+| Codex, clave API | `api.openai.com` | `codex -c openai_base_url='http://127.0.0.1:8787/openai/v1'` |
 
 - **Claude Code**: probado por el usuario con la herramienta de referencia.
-- **Codex**: ajuste y paso a HTTP tras el 426 tomados de la herramienta de referencia;
-  **sin verificar** con codex-cli 0.179.0. Se comprueba al empezar su fase.
+- **Codex con suscripción**: verificado el 2026-12-22 con `codex exec` 0.179.0.
+  - `-c openai_base_url` redirige, aunque la ayuda marca `-c` como obsoleto: si una versión
+    futura lo quita, hay que buscar otra forma por ejecución.
+  - Intenta WebSocket, recibe 426 y sigue por HTTP sin intervención.
+  - `POST /backend-api/codex/responses`, body en zstd, respuesta SSE sin comprimir.
+  - La sesión llega en `session-id`.
+  - El body no trae `instructions` ni `tools`: las instrucciones son mensajes `developer` y las
+    herramientas un elemento `additional_tools` dentro de `input`.
+  - `x-codex-turn-state` es un estado opaco del servidor y se oculta.
+  - `GET /models` también pasa por el proxy y no se captura.
+  - En la primera ejecución una petición tardó 202 s y varias consultas `GET /models` quedaron
+    sin respuesta. Durante ese rato `curl` directo respondía en 0,4 s, pero fallaron por tiempo
+    una consulta a través del proxy y la primera de un script de Node que no usaba el proxy.
+    Apunta a las conexiones salientes de Node o a la red en ese momento; causa desconocida.
+  - Ya recuperado, 12 consultas por el proxy tardaron 0,15 a 0,4 s (igual que directo), y en dos
+    ejecuciones más las peticiones `/responses` tardaron 1,7 a 2,8 s.
+- **Codex con clave API**: **sin verificar** (la sesión del usuario es de ChatGPT).
 - `-c` vale para una sola ejecución: no cambia la configuración del usuario (FR-018).
 - El prefijo va dentro de la dirección, así que el proxy no reescribe rutas.
 
 ## 4. Selección del destino
-- **Decision**: argumento al arrancar, sin asistente ni preferencia guardada.
+- **Decision**: argumento al arrancar, sin asistente ni preferencia guardada. Desde el
+  2026-12-22 es opcional: sin él, la ruta decide el destino (nunca las cabeceras, para no
+  enviar credenciales a otro proveedor).
 - **Rationale**: lo más simple; recordar la elección es opcional en la spec.
 
 ## 5. Qué se captura

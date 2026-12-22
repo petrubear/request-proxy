@@ -107,25 +107,27 @@ Ocultación e identificadores van aquí para que ninguna captura real se guarde 
 
 ## Phase 6: User Story 1 (ampliación) - Codex
 
-**Pospuesta** por decisión del usuario (2026-12-21). No bloquea las demás fases.
+Retomada el 2026-12-22. Falta T035: la prueba interactiva con el usuario.
 
 **Goal**: la historia 1 también con Codex, con suscripción o clave API.
 
 **Independent Test**: quickstart.md, "Manual: Codex".
 
-- [ ] T030 [P] [US1] Casos `codex` y `codex-api` en `tests/unit/targets.test.ts`
-- [ ] T031 [US1] Añadir destinos `codex` (`chatgpt.com`) y `codex-api` (`api.openai.com`) en `src/targets.ts` y `src/cli.ts`
-- [ ] T032 [US1] Verificar con codex-cli y el proxy que `-c openai_base_url=...` redirige, que tras el 426 usa HTTP, la ruta y la codificación reales (bastan los JSON y el `.md` con la nota de formato no interpretado); anotar el resultado en `specs/001-proxy-capture/research.md`. Si falla, detenerse y consultar al usuario
-- [ ] T033 [US1] Unitarias en `tests/unit/render-openai.test.ts` según el formato observado (SSE, JSON, llamadas a herramientas, body zstd), con datos sintéticos y nunca con capturas reales
-- [ ] T034 [US1] Implementar vista de OpenAI Responses en `src/render/openai.ts`
+- [X] T030 [P] [US1] Casos `codex` y `codex-api` en `tests/unit/targets.test.ts`
+- [X] T031 [US1] Añadir destinos `codex` (`chatgpt.com`) y `codex-api` (`api.openai.com`) en `src/targets.ts` y `src/cli.ts`
+- [X] T032 [US1] Verificar con codex-cli y el proxy que `-c openai_base_url=...` redirige, que tras el 426 usa HTTP, la ruta y la codificación reales (bastan los JSON y el `.md` con la nota de formato no interpretado); anotar el resultado en `specs/001-proxy-capture/research.md`. Si falla, detenerse y consultar al usuario
+- [X] T033 [US1] Unitarias en `tests/unit/render-openai.test.ts` según el formato observado (SSE, JSON, llamadas a herramientas, body zstd), con datos sintéticos y nunca con capturas reales
+- [X] T034 [US1] Implementar vista de OpenAI Responses en `src/render/openai.ts`
 - [ ] T035 [US1] Ejecutar la prueba manual de Codex de `specs/001-proxy-capture/quickstart.md`; la ruta con clave API solo si hay clave, y si no, anotarla como no verificada
+  - 2026-12-22: hay capturas de la TUI (`originator: codex-tui`) con herramientas y una
+    cancelación. Solo falta confirmar que `codex` sin `-c` sigue funcionando.
 
 ---
 
 ## Phase 7: Polish
 
 - [X] T036 [P] Crear `README.md`: requisitos, uso, archivos generados, dependencias de desarrollo y aviso de que los bodies pueden contener secretos
-- [X] T037 Ejecutar `npm run typecheck`, `npm test` y la validación de `specs/001-proxy-capture/quickstart.md`, incluido el tiempo hasta la primera captura (menos de 2 minutos) (sin la parte de Codex, pospuesta; el tiempo hasta la primera captura no se cronometró)
+- [X] T037 Ejecutar `npm run typecheck`, `npm test` y la validación de `specs/001-proxy-capture/quickstart.md`, incluido el tiempo hasta la primera captura (menos de 2 minutos) (sin la parte de Codex, entonces pospuesta; el tiempo hasta la primera captura no se cronometró)
 
 ---
 

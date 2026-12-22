@@ -5,7 +5,7 @@ Carpeta `logs/` en la raíz del proyecto (permisos solo del propietario).
 ```text
 <id>.md              documento legible (texto plano UTF-8)
 <id>.request.json    body enviado, descomprimido y con sangría
-<id>.response.json   respuesta, descomprimida y, si fue SSE, reensamblada en un mensaje
+<id>.response.json   respuesta, descomprimida y, si fue SSE, reensamblada
 omitted.log          una línea por episodio de bucle
 ```
 
@@ -17,7 +17,7 @@ El documento empieza con un bloque de metadatos de formato estable:
 ```text
 ---
 id: ...
-target: claude
+target: claude            # o codex, codex-api
 started: ...
 duration_ms: ...
 method: POST
@@ -33,7 +33,8 @@ se muestra tal cual, con una nota.
 
 Los JSON contienen solo el body, nunca cabeceras. Sin body: `null`. La clave `_proxy` aparece
 solo cuando hace falta: `truncated`, `unhandled` (eventos sin interpretar), `raw` (no era JSON
-ni SSE) o `encoding` y `base64` (no se pudo descomprimir).
+ni SSE), `encoding` y `base64` (no se pudo descomprimir) o `metadata` (eventos
+`response.metadata` de Codex).
 
 `omitted.log`: hora de inicio, hora de fin, método, ruta oculta, estado, sesión (si llegó) y
 número omitido:

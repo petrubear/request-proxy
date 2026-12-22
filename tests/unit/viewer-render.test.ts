@@ -148,3 +148,27 @@ test("el detalle avisa arriba de errores, truncado y partes no interpretadas", (
   renderDetail(doc, dom(ok), { meta: { ...meta, outcome: "complete" }, blocks: [] }, new Map(), new Map(), () => {}, () => {}, "es");
   assert.equal(ok.all().filter((e) => e.className === "notice").length, 0);
 });
+
+test("cada sesión y cada detalle dicen con texto qué agente fue", () => {
+  const list = root();
+  const sessions = [{ key: "k", name: "n", agents: ["claude", "codex"], lastAt: "2026-01-01T10:00:00.000Z", count: 1, problems: 0 }];
+  renderSessions(doc, dom(list), sessions, undefined, () => {});
+  assert.match(list.textContent, /Claude Code.*Codex/);
+  const detail = root();
+  const meta = { id: "a", agent: "codex", startedAt: "2026-01-01T10:00:00.000Z", durationMs: 5 };
+  renderDetail(doc, dom(detail), { meta, blocks: [] }, new Map(), new Map(), () => {}, () => {});
+  assert.match(detail.textContent, /Codex/);
+});
+
+test("un fallo con HTTP 200 no dice Completa y avisa arriba", () => {
+  const data = { turns: [{ number: 1, prompt: "p", durationMs: 1, requests: [request("a", { problem: true, failed: true })] }], unassigned: [] };
+  const list = root();
+  renderTurns(doc, dom(list), data, "a", new Set(), () => {}, () => {});
+  assert.match(list.textContent, /200 · Provider error/);
+  const meta = { id: "a", startedAt: "2026-01-01T10:00:00.000Z", durationMs: 5, status: 200, outcome: "complete", failed: true };
+  const detail = root();
+  renderDetail(doc, dom(detail), { meta, blocks: [] }, new Map(), new Map(), () => {}, () => {});
+  const notices = detail.all().filter((e) => e.className === "notice");
+  assert.equal(notices.length, 1);
+  assert.match(notices[0]!.textContent, /Provider error/);
+});

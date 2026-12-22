@@ -47,13 +47,17 @@ const size = (bytes) => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed
 const count = (n, lang) => `${n} ${t(lang, n === 1 ? "request" : "requests")}`;
 /** @param {Lang} lang @param {string} group @param {{key: string, name?: string, n?: number}} message */
 const say = (lang, group, message) => t(lang, `${group}.${message.key}`, message);
-/** @param {{status?: number, outcome?: string}} item @param {Lang} lang */
+/** @param {{status?: number, outcome?: string, failed?: boolean}} item @param {Lang} lang */
 const state = (item, lang) => {
   // Un error del proveedor llega entero: "Completa" confundiría.
-  const failed = (item.status ?? 0) >= 400 && item.outcome === "complete";
+  const failed = (item.failed || (item.status ?? 0) >= 400) && item.outcome === "complete";
   const outcome = item.outcome && t(lang, `outcome.${failed ? "failed" : item.outcome}`);
   return [item.status, outcome].filter(Boolean).join(" · ") || t(lang, "noStatus");
 };
+
+/** @param {Document} doc @param {string} agent @param {Lang} lang */
+const agentChip = (doc, agent, lang) =>
+  el(doc, "span", `chip agent agent-${agent === "claude" ? "claude" : "codex"}`, t(lang, `agent.${agent}`));
 
 /** @param {Document} doc @param {any[]} omissions @param {Lang} lang */
 function omittedNotice(doc, omissions, lang) {
@@ -74,6 +78,7 @@ export function renderSessions(doc, root, sessions, selected, onPick, lang = "en
         (s.omitted ? ` · ${t(lang, "omittedCount", { n: s.omitted })}` : "");
       const node = button(
         doc, "card", `s:${s.key}`, () => onPick(s.key),
+        ...(s.agents?.length ? [el(doc, "span", "agents", ...s.agents.map((/** @type {string} */ a) => agentChip(doc, a, lang)))] : []),
         el(doc, "span", "name", s.name ?? t(lang, "noSession")),
         el(doc, "span", "meta", `${String(s.key).slice(0, 8)} · ${day(s.lastAt, lang)} ${time(s.lastAt, lang)}`),
         el(doc, "span", "meta", `${count(s.count, lang)}${problems}`),
@@ -214,13 +219,14 @@ export function renderDetail(doc, root, capture, opened, full, onToggle, onFull,
     time(meta.startedAt, lang)].filter(Boolean).join(" · ");
   const nodes = [
     el(doc, "h1", "title", meta.title ? say(lang, "title", meta.title) : t(lang, "captured")),
+    ...(meta.agent ? [el(doc, "div", "agents", agentChip(doc, meta.agent, lang))] : []),
     el(doc, "p", "meta", summary),
     el(doc, "p", "meta", meta.id),
     ...(meta.issue ? [el(doc, "p", "notice", t(lang, `issue.${meta.issue}`))] : []),
   ];
   // Los bloques que lo explican aparecen plegados: el aviso va arriba.
   const notices = new Set();
-  if ((meta.status ?? 0) >= 400 || (meta.outcome && meta.outcome !== "complete")) {
+  if (meta.failed || (meta.status ?? 0) >= 400 || (meta.outcome && meta.outcome !== "complete")) {
     notices.add(t(lang, "problemNotice", { state: state(meta, lang) }));
   }
   for (const { label } of blocks) {

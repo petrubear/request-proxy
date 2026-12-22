@@ -74,6 +74,10 @@ p.meta { margin: 4px 0; }
 .chunk { white-space: pre-wrap; content-visibility: auto; contain-intrinsic-size: auto 500px; }
 .chunk:only-child { content-visibility: visible; }
 
+.agents { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.agent { align-self: flex-start; }
+.agent-claude { --kind: var(--peach); }
+.agent-codex { --kind: var(--green); }
 .kind-system { --kind: var(--lavender); }
 .kind-tools, .kind-history, .kind-other { --kind: var(--sub0); }
 .kind-user { --kind: var(--blue); }

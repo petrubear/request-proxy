@@ -7,6 +7,8 @@ const SECRET_NAMES = new Set([
   "set-cookie",
   "x-api-key",
   "chatgpt-account-id",
+  // Estado opaco que emite el servidor y el agente devuelve.
+  "x-codex-turn-state",
 ]);
 // Anclado al final: "anthropic-ratelimit-tokens-remaining" no es una credencial.
 const SECRET_SUFFIX = /-(token|key|secret)$/;

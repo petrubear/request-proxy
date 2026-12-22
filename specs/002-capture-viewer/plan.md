@@ -69,6 +69,9 @@ src/
     ├── library.ts       # lectura de logs/ y caché
     ├── turns.ts         # turnos y auxiliares (funciones puras)
     ├── blocks.ts        # bloques de una captura
+    ├── codex.ts         # turnos y bloques del formato de Codex
+    ├── omitted.ts       # lectura de omitted.log
+    ├── child.ts         # visor lanzado por el proxy
     └── public/          # index.html, app.js, render.js, theme.css
 
 tests/

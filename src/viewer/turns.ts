@@ -3,6 +3,8 @@ export type Aux = "title" | "suggestion" | "probe";
 export interface Anchor {
   index: number;
   text: string;
+  /** Identificador del turno, si el agente lo envía. */
+  key?: string;
 }
 
 export interface TurnItem {
@@ -97,7 +99,7 @@ export function groupTurns(items: TurnItem[]): { turns: Turn[]; unclassified: st
     if (item.aux === "title" || item.aux === "probe") {
       loose.push(item);
     } else if (item.anchor) {
-      const key = `${item.anchor.index}\n${item.anchor.text}`;
+      const key = item.anchor.key ?? `${item.anchor.index}\n${item.anchor.text}`;
       const group = groups.get(key) ?? { prompt: item.anchor.text, start: item.time, items: [] };
       group.items.push(item);
       groups.set(key, group);

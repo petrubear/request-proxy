@@ -7,14 +7,15 @@ import { createBurstGuard } from "./burst.ts";
 import { redactHeaders, redactPath } from "./redact.ts";
 import { renderCapture, type Outcome } from "./render/document.ts";
 import { appendOmitted, writeCapture } from "./store.ts";
-import type { Target } from "./targets.ts";
+import { routeTarget, type Target } from "./targets.ts";
 
 export interface ProxyOptions {
-  target: Target;
+  /** Sin destino, cada petición va al que indique su ruta. */
+  target?: Target;
   logDir: string;
   port: number;
   /** Sustituye al proveedor del destino; lo usan las pruebas. */
-  upstream?: URL;
+  upstream?: URL | ((target: Target) => URL);
   log?: (line: string) => void;
 }
 
@@ -42,9 +43,13 @@ function endToEnd(raw: string[], connection: string | undefined, alsoDrop: strin
 }
 
 export async function createProxy(options: ProxyOptions): Promise<Proxy> {
-  const { target, logDir, log = console.log } = options;
-  const upstream = options.upstream ?? target.upstream;
-  const transport = upstream.protocol === "https:" ? https : http;
+  const { logDir, log = console.log } = options;
+  const resolve = (url: string) => {
+    const target = options.target ?? routeTarget(url);
+    const forward = target.strip && url.startsWith(`${target.strip}/`) ? url.slice(target.strip.length) : url;
+    const override = typeof options.upstream === "function" ? options.upstream(target) : options.upstream;
+    return { target, url: forward, upstream: override ?? target.upstream };
+  };
   const pending = new Set<Promise<void>>();
   const active = new Set<() => void>();
 
@@ -56,12 +61,12 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
 
   const burst = createBurstGuard({
     onStart: ({ method, path, status }) =>
-      log(`${target.name}  bucle detectado: ${method} ${path} -> ${status}; se reenvía sin capturar`),
+      log(`proxy  bucle detectado: ${method} ${path} -> ${status}; se reenvía sin capturar`),
     onEnd: (episode) => {
-      log(`${target.name}  fin del bucle: ${episode.omitted} peticiones omitidas`);
+      log(`proxy  fin del bucle: ${episode.omitted} peticiones omitidas`);
       track(
         appendOmitted(logDir, episode).catch((error: Error) =>
-          log(`${target.name}  no se pudo escribir omitted.log: ${error.message}`),
+          log(`proxy  no se pudo escribir omitted.log: ${error.message}`),
         ),
       );
     },
@@ -70,10 +75,11 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
 
   function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
     const startedAt = new Date();
+    const method = req.method ?? "GET";
+    const { target, url, upstream } = resolve(req.url ?? "/");
+    const transport = upstream.protocol === "https:" ? https : http;
     // Viene del cliente y acaba en omitted.log: solo letras, números y guiones.
     const session = req.headers[target.sessionHeader]?.toString().replace(/[^A-Za-z0-9-]/g, "").slice(0, 128) || undefined;
-    const method = req.method ?? "GET";
-    const url = req.url ?? "/";
     const requestChunks: Buffer[] = [];
     const responseChunks: Buffer[] = [];
     let status: number | undefined;
@@ -196,23 +202,24 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
     try {
       handle(req, res);
     } catch (error) {
-      log(`${target.name}  peticion no reenviada: ${(error as Error).message}`);
+      log(`proxy  peticion no reenviada: ${(error as Error).message}`);
       res.destroy();
     }
   });
   server.requestTimeout = 0;
   server.on("upgrade", (req, socket) => {
     socket.on("error", () => {});
-    const shown = redactPath(req.url ?? "/");
+    const { target, url } = resolve(req.url ?? "/");
+    const shown = redactPath(url);
     log(`${target.name}  WebSocket ${req.method} ${shown} -> 426 (el agente debe usar HTTP)`);
     socket.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
   });
 
-  await new Promise<void>((resolve, reject) => {
+  await new Promise<void>((ready, reject) => {
     server.once("error", reject);
     server.listen(options.port, "127.0.0.1", () => {
       server.off("error", reject);
-      resolve();
+      ready();
     });
   });
 

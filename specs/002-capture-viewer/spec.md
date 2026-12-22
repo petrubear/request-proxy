@@ -114,6 +114,8 @@ peticiones repetidas que no se capturaron.
   recordar la elección. El contenido capturado no se traduce.
 - **FR-020**: El visor MUST ofrecer actualización automática cada 5, 10 o 30 segundos, apagada
   por defecto, sin perder la sesión, la petición ni los bloques abiertos.
+- **FR-021**: El visor MUST mostrar las capturas de Claude Code y de Codex con sus turnos y
+  bloques, y decir con texto qué agente fue.
 - **FR-008**: El visor MUST ofrecer las vistas Visual, Texto y Raw.
 - **FR-009**: El visor MUST mostrar de cada petición hora, modelo, duración, estado, resultado
   e identificador, y una tira con la proporción de sus bloques en la lista.
@@ -174,5 +176,5 @@ peticiones repetidas que no se capturaron.
 - El visor no oculta nada más que lo que el proxy ya ocultó; los contenidos pueden incluir
   secretos escritos en la conversación.
 - Fuera de alcance: buscar, filtrar, editar, borrar, exportar, reenviar, acceso remoto,
-  actualización instantánea (sin intervalo) y capturas de Codex.
+  actualización instantánea (sin intervalo).
 - La referencia visual está en [design/](./design/README.md).
