@@ -1,0 +1,33 @@
+# Contrato: visor
+
+```bash
+npm run ui -- [--port N]
+```
+
+Puerto 8790 por defecto, solo `127.0.0.1`. Imprime la dirección. Puerto ocupado o carpeta
+ilegible: mensaje claro y código 1.
+
+## Rutas (solo `GET` y `HEAD`)
+
+| Ruta | Respuesta |
+|------|-----------|
+| `/`, `/app.js`, `/render.js`, `/theme.css` | página estática |
+| `/api/sessions` | lista de `Session` y omisiones sin sesión |
+| `/api/sessions/<key>` | `turns`, `unassigned`, `omissions` |
+| `/api/captures/<id>` | metadatos y bloques con vista previa |
+| `/api/captures/<id>/blocks/<n>` | texto completo de un bloque |
+| `/api/captures/<id>/files/<md\|request\|response>` | archivo como `text/plain` |
+
+| Situación | Código |
+|-----------|--------|
+| `Host`, `Origin` o `Sec-Fetch-Site` no permitidos | 403 |
+| Otro método | 405 |
+| Id o ruta no válidos o inexistentes | 404 |
+
+Cabeceras de seguridad en todas las respuestas (research.md §6). Sin CORS.
+
+## Cambio en `omitted.log`
+
+```text
+<desde> <hasta> <método> <ruta> <estado> <resultado> sesion=<id> omitidas=<n>
+```
