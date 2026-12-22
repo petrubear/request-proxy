@@ -40,7 +40,18 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- [ ] I. Proxy transparente: auth y body se reenvían intactos, en streaming; un fallo de
+      captura o de UI no afecta el tráfico.
+- [ ] II. Local y privado: proxy y UI en loopback; credenciales ocultas en metadatos, UI y
+      consola; bodies tratados como sensibles.
+- [ ] III. Capturas completas: ID único, streams cortados marcados como incompletos, bytes
+      originales conservados, límite efectivo ante bucles.
+- [ ] IV. UI web: solo lectura, contenido escapado, validación de `Host`/`Origin`, sin
+      recursos de terceros, rutas separadas del reenvío.
+- [ ] V. Errores explícitos: puerto ocupado, error del proveedor, codificación no soportada
+      y versión de Node tienen mensajes claros.
+- [ ] VI. Pruebas y simplicidad: pruebas planificadas (con regresión por defecto corregido)
+      y cada dependencia justificada.
 
 ## Project Structure
 
