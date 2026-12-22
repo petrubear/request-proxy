@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>A. Explorador de tres paneles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.petru-dark{--crust:#060809;--mantle:#0C0E11;--base:#13171B;--surface0:#1F262D;--surface1:#2C363F;--text:#EEF0F2;--sub1:#CCD1D7;--sub0:#A4ADB7;--bg:#13171B;--nav:#060809;--panel:#0C0E11;--card:#0C0E11;--item:#13171B;--sel:#1F262D;--line:#2C363F;--lavender:#8393FC;--blue:#83B1FC;--peach:#FCB183;--yellow:#FCD583;--mauve:#B983FC;--green:#8DFC83;--red:#FC83A5}
+.petru-light{--crust:#FFFFFF;--mantle:#EFEFF1;--base:#F7F7F8;--surface0:#DCDCE5;--surface1:#D1D0DD;--text:#1D1D20;--sub1:#353347;--sub0:#504D6A;--bg:#F7F7F8;--nav:#F7F7F8;--panel:#F7F7F8;--card:#FFFFFF;--item:#FFFFFF;--sel:#FFFFFF;--line:#D1D0DD;--lavender:#3F57F3;--blue:#1166F0;--peach:#BA4E0C;--yellow:#936709;--mauve:#903EF3;--green:#128108;--red:#DB0E48}
+a{color:var(--blue)}a:hover{color:var(--lavender)}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+
+</style>
+</helmet>
+<div class="{{themeClass}}" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;color:var(--text);background:var(--bg);min-height:900px;display:flex;flex-wrap:wrap;align-items:stretch">
+  <nav aria-label="Sesiones" style="flex:1 1 250px;max-width:100%;background:var(--nav);border-right:1px solid var(--line);padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px 8px"><span style="font-weight:700;font-size:16px">request-proxy</span><button onClick="{{toggleTheme}}" style="min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--item);color:var(--text);font-size:13px">{{themeLabel}}</button></div>
+    <div style="font-size:12px;font-weight:600;color:var(--sub0);padding:0 4px">SESIONES</div>
+    <sc-for list="{{sessions}}" as="s" hint-placeholder-count="3">
+      <button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">
+        <span style="display:block;font-weight:600">{{s.name}}</span>
+        <span style="display:block;font-size:12px;color:var(--sub0);margin-top:4px">{{s.meta}}</span>
+      </button>
+    </sc-for>
+  </nav>
+  <section aria-label="Intercambios" style="flex:1 1 310px;background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px">
+    <div style="font-size:12px;font-weight:600;color:var(--sub0);padding:0 4px 4px">TURNOS</div>
+    <sc-for list="{{turns}}" as="t" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button onClick="{{t.toggle}}" aria-expanded="{{t.open}}" style="min-height:44px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);padding:8px 4px">
+          <span style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub0)"><span>{{t.label}}</span><span style="{{t.badge}}">{{t.summary}}</span></span>
+          <span style="display:block;font-weight:700;margin-top:4px">{{t.prompt}}</span>
+        </button>
+        <sc-if value="{{t.open}}" hint-placeholder-val="{{true}}">
+          <div style="display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:2px solid var(--line)">
+    <sc-for list="{{t.list}}" as="e" hint-placeholder-count="3">
+      <button onClick="{{e.pick}}" aria-pressed="{{e.on}}" style="{{e.style}}">
+        <span style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub0)"><span>{{e.time}}{{e.aux}}</span><span style="{{e.badge}}">{{e.state}}</span></span>
+        <span style="display:block;font-weight:600;margin-top:4px">{{e.title}}</span>
+        <span style="display:flex;gap:2px;margin-top:8px;height:5px"><sc-for list="{{e.strip}}" as="p" hint-placeholder-count="4"><span style="{{p.style}}"></span></sc-for></span>
+      </button>
+    </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+    <sc-if value="{{omitted}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;color:var(--yellow);border:1px solid var(--yellow);border-radius:8px;padding:10px 12px">{{omittedText}}</div></sc-if>
+  </section>
+  <main style="flex:999 1 560px;min-width:0;padding:20px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
+      <div><h1 style="margin:0;font-size:20px">{{cur.title}}</h1><div style="font-size:13px;color:var(--sub0);margin-top:4px">{{cur.meta}}</div></div>
+      <div style="display:flex;gap:4px;background:var(--surface0);border-radius:10px;padding:4px"><sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="{{v.style}}">{{v.name}}</button></sc-for></div>
+    </div>
+    <sc-if value="{{isVisual}}" hint-placeholder-val="{{true}}">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{zones}}" as="z" hint-placeholder-count="2">
+          <h2 style="margin:8px 0 0;font-size:12px;color:var(--sub0)">{{z.name}}</h2>
+          <sc-for list="{{z.blocks}}" as="k" hint-placeholder-count="3">
+            <article style="background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden">
+              <button onClick="{{k.toggle}}" aria-expanded="{{k.open}}" style="width:100%;min-height:44px;display:flex;gap:10px;align-items:center;border:0;background:none;color:var(--text);padding:8px 14px;text-align:left">
+                <span style="{{k.chip}}">{{k.kindName}}</span><span style="font-weight:600;flex:1">{{k.label}}</span><span style="font-size:12px;color:var(--sub0)">{{k.size}}</span>
+              </button>
+              <sc-if value="{{k.open}}" hint-placeholder-val="{{true}}"><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;font-family:ui-monospace, SFMono-Regular, Menlo, monospace">{{k.text}}</div></sc-if>
+            </article>
+          </sc-for>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{isPlain}}" hint-placeholder-val="{{false}}"><div style="white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;font-size:13px;line-height:1.6;font-family:ui-monospace, SFMono-Regular, Menlo, monospace">{{plain}}</div></sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+
+const SYS = 'Eres un agente de código. Responde en el idioma del usuario y usa las herramientas disponibles.';
+const TOOLS = 'Read: lee un archivo\nBash: ejecuta un comando\nEdit: edita un archivo';
+const b = (zone, kind, label, text, kb) => ({ zone, kind, label, text, kb });
+const base = [b('req','system','Instrucciones de sistema',SYS,9.4), b('req','tools','Herramientas (3)',TOOLS,41.2)];
+const ask = b('req','user','Usuario','lee el package.json y dime las dependencias',0.1);
+const use = b('res','tool_use','tool_use · Read','{ "file_path": "package.json" }',0.1);
+const result = b('req','tool_result','tool_result · Read','{\n  "name": "demo",\n  "devDependencies": {\n    "tsx": "^4", "typescript": "^7"\n  }\n}',0.6);
+const think = b('res','thinking','thinking','(sin texto visible; la API envió solo la firma)',0.4);
+const answer = b('res','text','Respuesta','No hay dependencias de producción. De desarrollo hay dos:\n- tsx\n- typescript',0.3);
+const ex = (id, time, title, status, outcome, ms, model, out, blocks) => ({ id, time, title, status, outcome, ms, model, out, blocks });
+const SESSIONS = [
+  { id: '64175175', name: 'Dependencias del package.json', when: 'Hoy 19:49', omitted: 0, exchanges: [
+    ex('5d41a3','19:49:34','Título de la sesión',200,'complete',989,'claude-sonnet-5-6',21,[base[0], b('req','user','Usuario','Genera un título corto para la sesión',0.2), b('res','text','Respuesta','{"title": "Dependencias del package.json"}',0.1)]),
+    ex('2038b0','19:49:34','lee el package.json y dime…',200,'complete',1400,'claude-sonnet-5-6',147,[...base, ask, use]),
+    ex('305e80','19:49:35','Resultado de Read',200,'complete',1416,'claude-sonnet-5-6',212,[...base, ask, use, result, think, answer]),
+    ex('12f86d','19:49:37','Sugerencia automática',200,'complete',655,'claude-sonnet-5-6',9,[...base, b('req','other','tool_removal','{ "type": "tool_removal", "tool": "advisor" }',0.1), b('res','text','Respuesta','ejecuta los tests',0.1)])
+  ]},
+  { id: 'a91c04e2', name: 'Revisión de seguridad', when: 'Hoy 19:55', omitted: 0, exchanges: [
+    ex('77be10','19:55:34','revisa la seguridad del repo',200,'complete',2610,'claude-sonnet-5-6',180,[...base, b('req','user','Usuario','haz una revisión de seguridad del repo',0.1), b('res','tool_use','tool_use · Bash','{ "command": "git log --oneline" }',0.1)]),
+    ex('090e75','19:55:37','Respuesta cancelada',200,'client-cut',3402,'claude-sonnet-5-6',96,[...base, b('req','tool_result','tool_result · Bash','a1b2c3 feat: proxy\nd4e5f6 docs: plan',0.2), b('res','thinking','thinking','(sin texto visible)',0.3), b('res','text','Respuesta (truncada)','Voy a revisar primero el manejo de cabeceras y',0.1)])
+  ]},
+  { id: 'c3f7d911', name: 'Proveedor con límite de uso', when: 'Ayer 17:02', omitted: 980, exchanges: [
+    ex('e01a44','17:02:10','corre los tests',429,'complete',120,'claude-haiku-4-5',0,[base[0], b('req','user','Usuario','corre los tests',0.1), b('res','error','Error del proveedor','{ "type": "rate_limit_error", "message": "Demasiadas peticiones" }',0.1)]),
+    ex('b52c9f','17:02:41','Proxy cerrado a mitad',200,'shutdown',5100,'claude-haiku-4-5',40,[base[0], b('req','user','Usuario','explica el último error',0.1), b('res','text','Respuesta (incompleta)','El límite de uso se alcanzó porque',0.1)])
+  ]}
+];
+const KIND_NAMES = { system:'Sistema', tools:'Herramientas', user:'Usuario', tool_use:'Llamada', tool_result:'Resultado', thinking:'Razonamiento', text:'Texto', error:'Error', other:'Otro' };
+const OUTCOME = { complete:'Completa', 'client-cut':'Cancelada', shutdown:'Cierre del proxy' };
+const sum = (blocks) => blocks.reduce((a, x) => a + x.kb, 0);
+const headers = ['Authorization: [oculto]','anthropic-version: 2023-06-01','content-type: application/json','x-claude-code-session-id: '];
+function asText(s, e) {
+  return ['---','id: ' + e.id + '_' + s.id,'status: ' + e.status,'outcome: ' + e.outcome,'duration_ms: ' + e.ms,'---','',
+    '## Cabeceras de petición','', ...headers.slice(0,3), headers[3] + s.id, '',
+    ...e.blocks.flatMap((x) => ['## ' + x.label, '', x.text, ''])].join('\n');
+}
+function asRaw(e) {
+  const req = { model: e.model, system: (e.blocks.find((x) => x.kind === 'system') || {}).text,
+    messages: e.blocks.filter((x) => x.zone === 'req' && x.kind !== 'system' && x.kind !== 'tools').map((x) => ({ role: 'user', type: x.kind, content: x.text })) };
+  const res = { content: e.blocks.filter((x) => x.zone === 'res').map((x) => ({ type: x.kind, text: x.text })), usage: { output_tokens: e.out } };
+  if (e.outcome !== 'complete') res._proxy = { truncated: true };
+  return '// request.json\n' + JSON.stringify(req, null, 2) + '\n\n// response.json\n' + JSON.stringify(res, null, 2);
+}
+
+// Segundo turno de ejemplo en la primera sesión
+const count = b('req','user','Usuario','cuántos archivos hay en el repo',0.1);
+const bash = b('res','tool_use','tool_use · Bash','{ "command": "git ls-files | wc -l" }',0.1);
+SESSIONS[0].exchanges.push(
+  ex('9a1c02','19:54:34','Llamada a Bash',200,'complete',2028,'claude-sonnet-5-6',64,[...base, count, bash]),
+  ex('4be7d3','19:54:37','Resultado de Bash',200,'complete',1361,'claude-sonnet-5-6',120,[...base, count, bash, b('req','tool_result','tool_result · Bash','39',0.1), b('res','text','Respuesta','Hay 39 archivos versionados.',0.1)])
+);
+// Turnos: [mensaje del usuario, ids de sus peticiones, ids auxiliares]
+const TURNS = [
+  [['lee el package.json y dime las dependencias', ['5d41a3','2038b0','305e80','12f86d'], ['5d41a3','12f86d']], ['cuántos archivos hay en el repo', ['9a1c02','4be7d3'], []]],
+  [['haz una revisión de seguridad del repo', ['77be10','090e75'], []]],
+  [['corre los tests', ['e01a44'], []], ['explica el último error', ['b52c9f'], []]]
+];
+
+class Component extends DCLogic {
+state = { s: 0, e: 2, view: 'visual', theme: 'dark', shut: {}, closed: { system: true, tools: true } };
+renderVals() {
+  const { s, e, view, closed, theme, shut } = this.state;
+  const C = { system:'var(--lavender)', tools:'var(--sub0)', user:'var(--blue)', tool_use:'var(--peach)', tool_result:'var(--yellow)', thinking:'var(--mauve)', text:'var(--green)', error:'var(--red)', other:'var(--sub0)' };
+  const item = (on) => 'text-align:left;border-radius:10px;padding:10px 12px;color:var(--text);border:2px solid ' + (on ? 'var(--blue)' : 'var(--line)') + ';background:' + (on ? 'var(--sel)' : 'var(--item)');
+  const ON = 'border:0;border-radius:7px;min-height:44px;padding:0 16px;background:var(--card);color:var(--text);font-weight:600';
+  const OFF = 'border:0;border-radius:7px;min-height:44px;padding:0 16px;background:none;color:var(--sub1)';
+  const ses = SESSIONS[s], cur = ses.exchanges[e] || ses.exchanges[0];
+  const bad = (x) => x.status >= 400 || x.outcome !== 'complete';
+  const views = [['visual','Visual'],['texto','Texto'],['raw','Raw']].map(([id,name]) => ({ name, on: view === id, pick: () => this.setState({ view: id }), style: view === id ? ON : OFF }));
+  const zones = [['req','PETICIÓN'],['res','RESPUESTA']].map(([zone,name]) => ({ name, blocks: cur.blocks.filter((k) => k.zone === zone).map((k) => ({ ...k, kindName: KIND_NAMES[k.kind], size: k.kb.toFixed(1) + ' KB', open: !closed[k.kind], toggle: () => this.setState({ closed: { ...closed, [k.kind]: !closed[k.kind] } }), chip: 'font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;border:1px solid ' + C[k.kind] + ';color:' + C[k.kind] })) }));
+  const card = (x, aux) => { const i = ses.exchanges.indexOf(x); return ({ aux: aux ? ' · auxiliar' : '', time: x.time, title: x.title, on: x === cur, style: item(x === cur), pick: () => this.setState({ e: i }), state: x.status + ' · ' + OUTCOME[x.outcome], badge: 'font-weight:600;color:' + (bad(x) ? 'var(--red)' : 'var(--green)'), strip: x.blocks.map((k) => ({ style: 'border-radius:2px;background:' + C[k.kind] + ';flex:' + Math.max(1, Math.sqrt(k.kb)) })) }); };
+  const turns = TURNS[s].map(([prompt, ids, aux], n) => {
+    const own = ids.map((id) => ses.exchanges.find((x) => x.id === id));
+    const key = s + '-' + n, open = !shut[key], failed = own.some(bad);
+    return { prompt, open, label: 'Turno ' + (n + 1), toggle: () => this.setState({ shut: { ...shut, [key]: open } }),
+      summary: own.length + (own.length === 1 ? ' petición · ' : ' peticiones · ') + (own.reduce((a, x) => a + x.ms, 0) / 1000).toFixed(1) + ' s' + (failed ? ' · con problemas' : ''),
+      badge: 'color:' + (failed ? 'var(--red)' : 'var(--sub0)') + (failed ? ';font-weight:600' : ''),
+      list: own.map((x) => card(x, aux.includes(x.id))) };
+  });
+  return {
+    themeClass: 'petru-' + theme, themeLabel: theme === 'dark' ? 'Tema claro' : 'Tema oscuro', toggleTheme: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+    sessions: SESSIONS.map((x, i) => ({ name: x.name, meta: x.id + ' · ' + x.when + ' · ' + x.exchanges.length + ' peticiones', on: i === s, style: item(i === s), pick: () => this.setState({ s: i, e: 0 }) })),
+    turns,
+    omitted: ses.omitted > 0, omittedText: ses.omitted + ' peticiones repetidas no se capturaron (omitted.log)',
+    cur: { title: cur.title, meta: cur.model + ' · ' + cur.ms + ' ms · HTTP ' + cur.status + ' · ' + OUTCOME[cur.outcome] + ' · ' + cur.id + '_' + ses.id },
+    views, zones, isVisual: view === 'visual', isPlain: view !== 'visual', plain: view === 'raw' ? asRaw(cur) : asText(ses, cur)
+  };
+}
+}
+</script>
+</body>
+</html>
