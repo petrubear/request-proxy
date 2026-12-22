@@ -69,17 +69,17 @@ Ocultación e identificadores van aquí para que ninguna captura real se guarde 
 
 ### Tests (MANDATORY) ⚠️
 
-- [ ] T018 [P] [US2] Integración en `tests/integration/cuts.test.ts`: corte del proveedor destruye la conexión del agente; cancelación del agente aborta hacia el proveedor; cierre del proxy; las tres capturas con su `outcome` y lo recibido
-- [ ] T019 [P] [US2] Unitarias en `tests/unit/burst.test.ts` con reloj inyectado: más de 20 en 2 s se omiten mientras dure el bucle (no se reinicia a los 2 s), otra clave intercalada no lo reinicia, termina tras 2 s en calma
-- [ ] T020 [P] [US2] Integración en `tests/integration/volume.test.ts`: 100 peticiones simultáneas distintas dan 100 capturas; bucle de 1000 idénticas da como máximo 20 y una línea en `omitted.log`; un body de 20 MB no detiene otro stream activo
-- [ ] T021 [P] [US2] Integración en `tests/integration/privacy.test.ts`: valores centinela en cabeceras, cookies, `set-cookie` y URL ausentes de `.md`, `omitted.log` y consola, e intactos en el proveedor
+- [X] T018 [P] [US2] Integración en `tests/integration/cuts.test.ts`: corte del proveedor destruye la conexión del agente; cancelación del agente aborta hacia el proveedor; cierre del proxy; las tres capturas con su `outcome` y lo recibido
+- [X] T019 [P] [US2] Unitarias en `tests/unit/burst.test.ts` con reloj inyectado: más de 20 en 2 s se omiten mientras dure el bucle (no se reinicia a los 2 s), otra clave intercalada no lo reinicia, termina tras 2 s en calma
+- [X] T020 [P] [US2] Integración en `tests/integration/volume.test.ts`: 100 peticiones simultáneas distintas dan 100 capturas; bucle de 1000 idénticas da como máximo 20 y una línea en `omitted.log`; un body de 20 MB no detiene otro stream activo
+- [X] T021 [P] [US2] Integración en `tests/integration/privacy.test.ts`: valores centinela en cabeceras, cookies, `set-cookie` y URL ausentes de `.md`, `omitted.log` y consola, e intactos en el proveedor
 
 ### Implementation
 
-- [ ] T022 [US2] Implementar manejo de cortes y `outcome` (`upstream-cut`, `client-cut`, `upstream-error`, `shutdown`) y un `close()` que guarda lo pendiente en `src/server.ts`
-- [ ] T023 [P] [US2] Implementar el freno por clave (método, ruta, hash del body, resultado) con episodios en `src/burst.ts`
-- [ ] T024 [US2] Integrar el freno en `src/server.ts` y escribir `omitted.log` al cerrar cada episodio y al apagar, en `src/store.ts`
-- [ ] T025 [US2] Atender SIGINT y SIGTERM llamando a `close()` en `src/cli.ts`
+- [X] T022 [US2] Implementar manejo de cortes y `outcome` (`upstream-cut`, `client-cut`, `upstream-error`, `shutdown`) y un `close()` que guarda lo pendiente en `src/server.ts`
+- [X] T023 [P] [US2] Implementar el freno por clave (método, ruta, hash del body, resultado) con episodios en `src/burst.ts`
+- [X] T024 [US2] Integrar el freno en `src/server.ts` y escribir `omitted.log` al cerrar cada episodio y al apagar, en `src/store.ts`
+- [X] T025 [US2] Atender SIGINT y SIGTERM llamando a `close()` en `src/cli.ts`
 
 **Checkpoint**: historias 1 y 2 completas.
 
@@ -93,19 +93,21 @@ Ocultación e identificadores van aquí para que ninguna captura real se guarde 
 
 ### Tests (MANDATORY) ⚠️
 
-- [ ] T026 [P] [US3] Integración en `tests/integration/cli.test.ts`: uso sin destino, puerto ocupado, `--port`, salida de arranque, sin rastros de pila, requisito zstd ausente
-- [ ] T027 [P] [US3] Integración en `tests/integration/errors.test.ts`: proveedor inaccesible da 502 con `"source": "request-proxy"`; `logs/` sin permisos sigue reenviando y avisa; WebSocket recibe 426 con aviso
+- [X] T026 [P] [US3] Integración en `tests/integration/cli.test.ts`: uso sin destino, puerto ocupado, `--port`, salida de arranque, sin rastros de pila, requisito zstd ausente
+- [X] T027 [P] [US3] Integración en `tests/integration/errors.test.ts`: proveedor inaccesible da 502 con `"source": "request-proxy"`; `logs/` sin permisos sigue reenviando y avisa; WebSocket recibe 426 con aviso
 
 ### Implementation
 
-- [ ] T028 [US3] Implementar respuesta 502, rechazo 426 en el evento `upgrade` y aviso de captura perdida en `src/server.ts`
-- [ ] T029 [US3] Implementar uso, puerto ocupado y comprobación de requisitos antes de arrancar en `src/cli.ts`
+- [X] T028 [US3] Implementar respuesta 502, rechazo 426 en el evento `upgrade` y aviso de captura perdida en `src/server.ts`
+- [X] T029 [US3] Implementar uso, puerto ocupado y comprobación de requisitos antes de arrancar en `src/cli.ts`
 
 **Checkpoint**: Claude Code completo.
 
 ---
 
 ## Phase 6: User Story 1 (ampliación) - Codex
+
+**Pospuesta** por decisión del usuario (2026-12-21). No bloquea las demás fases.
 
 **Goal**: la historia 1 también con Codex, con suscripción o clave API.
 
@@ -122,8 +124,8 @@ Ocultación e identificadores van aquí para que ninguna captura real se guarde 
 
 ## Phase 7: Polish
 
-- [ ] T036 [P] Crear `README.md`: requisitos, uso, archivos generados, dependencias de desarrollo y aviso de que los bodies pueden contener secretos
-- [ ] T037 Ejecutar `npm run typecheck`, `npm test` y la validación de `specs/001-proxy-capture/quickstart.md`, incluido el tiempo hasta la primera captura (menos de 2 minutos)
+- [X] T036 [P] Crear `README.md`: requisitos, uso, archivos generados, dependencias de desarrollo y aviso de que los bodies pueden contener secretos
+- [X] T037 Ejecutar `npm run typecheck`, `npm test` y la validación de `specs/001-proxy-capture/quickstart.md`, incluido el tiempo hasta la primera captura (menos de 2 minutos) (sin la parte de Codex, pospuesta; el tiempo hasta la primera captura no se cronometró)
 
 ---
 

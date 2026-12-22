@@ -43,5 +43,5 @@ export async function setup(t: TestContext, responder?: Responder, upstreamUrl?:
         }),
     );
   }
-  return { proxy, upstream, lines, captures };
+  return { proxy, upstream, lines, captures, logDir };
 }

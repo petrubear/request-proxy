@@ -181,6 +181,8 @@ sin permiso de escritura en `logs`, y leer los mensajes.
 - Quedan fuera el acceso remoto y la edición o el reenvío de capturas.
 - Orden de construcción: primero Claude Code, ya probado con un agente real en la
   herramienta de referencia; después Codex.
+- El soporte de Codex queda pospuesto (2026-12-21). Lo que FR-006, FR-017 y SC-001 piden
+  para Codex no forma parte de la entrega actual.
 - Kiro CLI queda fuera de esta versión. Cuando el proxy funcione se probará si permite
   redirigir su tráfico (no está comprobado) y, si es así, se especificará aparte.
 - Otros agentes y destinos personalizados quedan fuera de esta versión.

@@ -18,7 +18,7 @@ cierre, bucle de 1000, puerto ocupado, proveedor caído, `logs/` sin permisos y 
 3. Esperado: la respuesta aparece a medida que llega y en `logs/` hay un `.md` legible con
    sus archivos `.request.json` y `.response.json`, sin credenciales en el `.md`.
 
-## Manual: Codex
+## Manual: Codex (pospuesto)
 1. `npm start -- codex` (o `codex-api`)
 2. Ejecutar la orden mostrada y hacer una petición.
 3. Esperado: aviso de WebSocket rechazado (si lo intenta), respuesta normal y captura

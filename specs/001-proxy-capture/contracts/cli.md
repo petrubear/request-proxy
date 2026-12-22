@@ -1,8 +1,10 @@
 # Contrato: línea de comandos
 
 ```text
-npm start -- <claude|codex|codex-api> [--port N]
+npm start -- claude [--port N]
 ```
+
+`codex` y `codex-api` están pospuestos; hoy muestran el uso.
 
 - Puerto por defecto: 8787. Escucha solo en `127.0.0.1`.
 - Al arrancar muestra: dirección, carpeta de capturas y orden para lanzar el agente.

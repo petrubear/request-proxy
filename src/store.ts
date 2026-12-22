@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { Episode } from "./burst.ts";
 
 export interface CaptureFiles {
   startedAt: Date;
@@ -8,6 +9,17 @@ export interface CaptureFiles {
   request: string;
   response: string;
   document: (id: string) => Promise<string>;
+}
+
+export async function appendOmitted(dir: string, episode: Episode): Promise<void> {
+  const { first, last, method, path: shownPath, status, omitted } = episode;
+  const times = `${new Date(first).toISOString()} ${new Date(last).toISOString()}`;
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  await appendFile(
+    path.join(dir, "omitted.log"),
+    `${times} ${method} ${shownPath} ${status} omitidas=${omitted}\n`,
+    { mode: 0o600 },
+  );
 }
 
 const issued = new Set<string>();

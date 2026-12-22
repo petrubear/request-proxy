@@ -84,6 +84,8 @@ tests/
 
 ## Orden de entrega
 
+El punto 4 (Codex) está pospuesto por decisión del usuario (2026-12-21).
+
 1. Claude Code: reenvío y captura (historia 1).
 2. Fiabilidad: ocultación, cortes, identificadores, freno (historia 2).
 3. Arranque y errores (historia 3).

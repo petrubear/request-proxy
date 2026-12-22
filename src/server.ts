@@ -1,10 +1,12 @@
+import { createHash } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
+import { createBurstGuard } from "./burst.ts";
 import { redactHeaders, redactPath } from "./redact.ts";
 import { renderCapture, type Outcome } from "./render/document.ts";
-import { writeCapture } from "./store.ts";
+import { appendOmitted, writeCapture } from "./store.ts";
 import type { Target } from "./targets.ts";
 
 export interface ProxyOptions {
@@ -44,6 +46,27 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
   const upstream = options.upstream ?? target.upstream;
   const transport = upstream.protocol === "https:" ? https : http;
   const pending = new Set<Promise<void>>();
+  const active = new Set<() => void>();
+
+  /** Registra trabajo en disco que idle() y close() deben esperar. */
+  function track(work: Promise<void>): void {
+    pending.add(work);
+    void work.then(() => pending.delete(work));
+  }
+
+  const burst = createBurstGuard({
+    onStart: ({ method, path, status }) =>
+      log(`${target.name}  bucle detectado: ${method} ${path} -> ${status}; se reenvía sin capturar`),
+    onEnd: (episode) => {
+      log(`${target.name}  fin del bucle: ${episode.omitted} peticiones omitidas`);
+      track(
+        appendOmitted(logDir, episode).catch((error: Error) =>
+          log(`${target.name}  no se pudo escribir omitted.log: ${error.message}`),
+        ),
+      );
+    },
+  });
+  const sweeper = setInterval(() => burst.sweep(Date.now()), 500).unref();
 
   function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
     const startedAt = new Date();
@@ -57,13 +80,22 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
 
     let settle!: () => void;
     const done = new Promise<void>((resolve) => (settle = resolve));
-    pending.add(done);
-    void done.then(() => pending.delete(done));
+    track(done);
+
+    const bodyHash = createHash("sha256");
+    const abort = () => {
+      if (!res.writableFinished) outcome ??= "shutdown";
+    };
+    active.add(abort);
 
     async function capture(durationMs: number): Promise<void> {
       const shownPath = redactPath(url);
       const line = `${target.name}  ${method} ${shownPath} -> ${status ?? "sin respuesta"}`;
       if (!target.isCapturable(method, url)) return log(`${line}  (no capturada)`);
+      // Antes de formatear: un bucle no debe costar CPU ni disco.
+      const result = `${status ?? "sin respuesta"} ${outcome}`;
+      const key = `${method} ${url} ${result} ${bodyHash.digest("hex")}`;
+      if (burst.omit(key, { method, path: shownPath, status: result }, Date.now())) return;
       try {
         const rendered = await renderCapture({
           meta: {
@@ -95,6 +127,7 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
 
     // "close" de la respuesta ocurre siempre, termine bien o mal.
     res.on("close", () => {
+      active.delete(abort);
       outcome ??= res.writableFinished ? "complete" : "client-cut";
       if (!res.writableFinished) upstreamReq.destroy();
       const durationMs = Date.now() - startedAt.getTime();
@@ -134,19 +167,26 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
 
     upstreamReq.on("error", (error) => {
       if (res.destroyed) return;
-      log(`${target.name}  error del proveedor: ${error.message}`);
+      log(`${target.name}  error del proveedor: ${(error as NodeJS.ErrnoException).code ?? ""} ${error.message}`);
       if (res.headersSent) {
         outcome ??= "upstream-cut";
         res.destroy();
       } else {
         outcome ??= "upstream-error";
-        res.writeHead(502).end();
+        const reason = [(error as NodeJS.ErrnoException).code, error.message].filter(Boolean).join(" ");
+        const message = `request-proxy no pudo contactar con ${upstream.host}: ${reason}`;
+        res.writeHead(502, { "content-type": "application/json" });
+        // Con la forma de error de Anthropic para que el agente muestre el mensaje.
+        res.end(JSON.stringify({ type: "error", source: "request-proxy", error: { type: "api_error", message } }));
       }
       req.unpipe(upstreamReq);
       req.resume();
     });
 
-    req.on("data", (chunk: Buffer) => requestChunks.push(chunk));
+    req.on("data", (chunk: Buffer) => {
+      requestChunks.push(chunk);
+      bodyHash.update(chunk);
+    });
     req.pipe(upstreamReq);
   }
 
@@ -159,6 +199,12 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
     }
   });
   server.requestTimeout = 0;
+  server.on("upgrade", (req, socket) => {
+    socket.on("error", () => {});
+    const shown = redactPath(req.url ?? "/");
+    log(`${target.name}  WebSocket ${req.method} ${shown} -> 426 (el agente debe usar HTTP)`);
+    socket.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+  });
 
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -169,16 +215,24 @@ export async function createProxy(options: ProxyOptions): Promise<Proxy> {
   });
 
   const idle = async () => {
-    await Promise.all(pending);
+    while (pending.size) await Promise.all(pending);
   };
+
+  async function shutdown(): Promise<void> {
+    const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+    for (const abort of active) abort();
+    server.closeAllConnections();
+    await closed;
+    await idle();
+    clearInterval(sweeper);
+    burst.flush();
+    await idle();
+  }
+  let closing: Promise<void> | undefined;
 
   return {
     port: (server.address() as AddressInfo).port,
     idle,
-    async close() {
-      server.closeAllConnections();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-      await idle();
-    },
+    close: () => (closing ??= shutdown()),
   };
 }
