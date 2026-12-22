@@ -7,8 +7,8 @@
 ## Summary
 
 Proxy HTTP local que reenvía las peticiones de Claude Code y Codex a su proveedor, copia los
-bytes en ambos sentidos y, al terminar cada intercambio, escribe en `logs/` un documento
-legible y dos copias exactas. Primero Claude Code, después Codex.
+cuerpos en ambos sentidos y, al terminar cada intercambio, escribe en `logs/` un documento
+legible y dos archivos JSON (petición y respuesta). Primero Claude Code, después Codex.
 
 ## Technical Context
 
@@ -39,7 +39,7 @@ legible y dos copias exactas. Primero Claude Code, después Codex.
 |-----------|-------|---------|----------------|
 | I. Proxy transparente | Con excepción | Con excepción | Bytes sin tocar en ambos sentidos; excepción WebSocket abajo |
 | II. Local y privado | Cumple | Cumple | `127.0.0.1`, ocultación central, archivos solo del propietario |
-| III. Capturas completas | Cumple | Cumple | ID único, estado incompleto, bytes originales, freno por clave |
+| III. Capturas completas | Cumple | Cumple | ID único, estado incompleto, contenido completo en JSON, freno por clave |
 | IV. UI web | No aplica | No aplica | No hay UI en esta funcionalidad |
 | V. Errores explícitos | Cumple | Cumple | Mensajes definidos en `contracts/cli.md` |
 | VI. Pruebas y simplicidad | Cumple | Cumple | Regresión por cada defecto corregido; sin dependencias de ejecución |

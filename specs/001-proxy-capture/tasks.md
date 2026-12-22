@@ -18,8 +18,8 @@ referencia ni se enlaza su repositorio.
 
 ## Phase 1: Setup
 
-- [ ] T001 Crear `package.json` (type module, engines node >=22.15, scripts `start`=`tsx src/cli.ts`, `test`=`node --import tsx --test "tests/**/*.test.ts"`, `typecheck`=`tsc --noEmit`) con devDependencies `tsx`, `typescript`, `@types/node`, e instalar
-- [ ] T002 [P] Crear `tsconfig.json` estricto (module nodenext, incluye `src/` y `tests/`)
+- [X] T001 Crear `package.json` (type module, engines node >=22.15, scripts `start`=`tsx src/cli.ts`, `test`=`node --import tsx --test "tests/**/*.test.ts"`, `typecheck`=`tsc --noEmit`) con devDependencies `tsx`, `typescript`, `@types/node`, e instalar
+- [X] T002 [P] Crear `tsconfig.json` estricto (module nodenext, incluye `src/` y `tests/`)
 
 ---
 
@@ -27,12 +27,12 @@ referencia ni se enlaza su repositorio.
 
 Ocultación e identificadores van aquí para que ninguna captura real se guarde sin ellos.
 
-- [ ] T003 [P] Crear proveedor simulado (responde en trozos controlables, comprime, corta, registra los bytes y cabeceras recibidos) en `tests/helpers/fake-upstream.ts`
-- [ ] T004 [P] Pruebas de ocultación en `tests/unit/redact.test.ts`: lista y sufijos de research.md §7, `cookie`, `set-cookie`, query `?key=` oculta, `beta` visible, cabeceras de límites de tokens visibles
-- [ ] T005 [P] Pruebas de almacenamiento en `tests/unit/store.test.ts`: ID ordenable, 1000 IDs del mismo milisegundo distintos, no sobrescribe, permisos 0700/0600, crea `logs/`
-- [ ] T006 [P] Implementar `redactHeaders` y `redactPath` en `src/redact.ts`
-- [ ] T007 [P] Implementar identificadores y escritura asíncrona de los tres archivos (flag `wx`) en `src/store.ts`
-- [ ] T008 [P] Definir el tipo `Target` y el destino `claude` (proveedor, `launchCommand`, `isCapturable` por pathname) en `src/targets.ts`, con prueba en `tests/unit/targets.test.ts`
+- [X] T003 [P] Crear proveedor simulado (responde en trozos controlables, comprime, corta, registra los bytes y cabeceras recibidos) en `tests/helpers/fake-upstream.ts`
+- [X] T004 [P] Pruebas de ocultación en `tests/unit/redact.test.ts`: lista y sufijos de research.md §7, `cookie`, `set-cookie`, query `?key=` oculta, `beta` visible, cabeceras de límites de tokens visibles
+- [X] T005 [P] Pruebas de almacenamiento en `tests/unit/store.test.ts`: ID ordenable, 1000 IDs del mismo milisegundo distintos, no sobrescribe, permisos 0700/0600, crea `logs/`
+- [X] T006 [P] Implementar `redactHeaders` y `redactPath` en `src/redact.ts`
+- [X] T007 [P] Implementar identificadores y escritura asíncrona de los tres archivos (flag `wx`) en `src/store.ts`
+- [X] T008 [P] Definir el tipo `Target` y el destino `claude` (proveedor, `launchCommand`, `isCapturable` por pathname) en `src/targets.ts`, con prueba en `tests/unit/targets.test.ts`
 
 ---
 
@@ -44,18 +44,18 @@ Ocultación e identificadores van aquí para que ninguna captura real se guarde 
 
 ### Tests (MANDATORY) ⚠️
 
-- [ ] T009 [P] [US1] Integración en `tests/integration/forward.test.ts`: cabeceras (incluido `accept-encoding`) y body llegan intactos; respuesta idéntica byte a byte, también comprimida; el primer trozo llega antes de que termine la respuesta y con menos de 100 ms añadidos; solo escucha en `127.0.0.1`; con un agente que lee lento y una respuesta grande, el proveedor deja de poder enviar hasta que se vuelve a leer; tras una cancelación del agente y un proveedor caído, atiende la petición siguiente
-- [ ] T010 [P] [US1] Integración en `tests/integration/capture.test.ts`: tres archivos según contracts/capture-files.md, `.bin` idénticos a lo transmitido, sin valores centinela de credenciales en el `.md`; conteo de tokens reenviado y no capturado; error del proveedor capturado
-- [ ] T011 [P] [US1] Unitarias en `tests/unit/render-anthropic.test.ts`: SSE y JSON con texto, thinking, tool_use por fragmentos y usage; SSE truncado; formato desconocido; gzip, br, zstd y codificación no soportada
+- [X] T009 [P] [US1] Integración en `tests/integration/forward.test.ts`: cabeceras (incluido `accept-encoding`) y body llegan intactos; respuesta idéntica byte a byte, también comprimida; el primer trozo llega antes de que termine la respuesta y con menos de 100 ms añadidos; solo escucha en `127.0.0.1`; con un agente que lee lento y una respuesta grande, el proveedor deja de poder enviar hasta que se vuelve a leer; tras una cancelación del agente y un proveedor caído, atiende la petición siguiente
+- [X] T010 [P] [US1] Integración en `tests/integration/capture.test.ts`: tres archivos según contracts/capture-files.md, `request.json` y `response.json` con el contenido completo, sin valores centinela de credenciales en el `.md`; conteo de tokens reenviado y no capturado; error del proveedor capturado
+- [X] T011 [P] [US1] Unitarias en `tests/unit/render-anthropic.test.ts`: SSE y JSON con texto, thinking, tool_use por fragmentos y usage; SSE truncado; formato desconocido; gzip, br, zstd y codificación no soportada
 
 ### Implementation
 
-- [ ] T012 [US1] Implementar `createProxy({ target, logDir, port, upstream? })` en `src/server.ts`: escucha en `127.0.0.1`, quita solo cabeceras de salto y `host`, reenvía petición y respuesta como bytes respetando contrapresión, copia ambos y captura tras terminar sin bloquear el reenvío; los errores de petición, respuesta y captura se atienden cerrando el otro extremo, sin terminar el proceso (depende de T006-T008)
-- [ ] T013 [P] [US1] Implementar descompresión asíncrona (`zlib` como import por defecto) y documento con bloque de metadatos y orden de secciones en `src/render/document.ts`
-- [ ] T014 [P] [US1] Implementar vista de Anthropic (system, tools, mensajes, respuesta reensamblada) en `src/render/anthropic.ts`
-- [ ] T015 [US1] Conectar el formateo en `src/server.ts`; si falla, guardar igualmente los `.bin` y un `.md` con la nota
-- [ ] T016 [US1] Implementar arranque mínimo `claude [--port N]` que imprime dirección, carpeta y orden de lanzamiento, y una línea por intercambio, en `src/cli.ts`
-- [ ] T017 [US1] Ejecutar la prueba manual de Claude Code de `specs/001-proxy-capture/quickstart.md` con el usuario y corregir lo que aparezca
+- [X] T012 [US1] Implementar `createProxy({ target, logDir, port, upstream? })` en `src/server.ts`: escucha en `127.0.0.1`, quita solo cabeceras de salto y `host`, reenvía petición y respuesta como bytes respetando contrapresión, copia ambos y captura tras terminar sin bloquear el reenvío; los errores de petición, respuesta y captura se atienden cerrando el otro extremo, sin terminar el proceso (depende de T006-T008)
+- [X] T013 [P] [US1] Implementar descompresión asíncrona (`zlib` como import por defecto) y documento con bloque de metadatos y orden de secciones en `src/render/document.ts`
+- [X] T014 [P] [US1] Implementar vista de Anthropic (system, tools, mensajes, respuesta reensamblada) en `src/render/anthropic.ts`
+- [X] T015 [US1] Conectar el formateo en `src/server.ts`; si falla, guardar igualmente los JSON y un `.md` con la nota
+- [X] T016 [US1] Implementar arranque mínimo `claude [--port N]` que imprime dirección, carpeta y orden de lanzamiento, y una línea por intercambio, en `src/cli.ts`
+- [X] T017 [US1] Ejecutar la prueba manual de Claude Code de `specs/001-proxy-capture/quickstart.md` con el usuario y corregir lo que aparezca
 
 **Checkpoint**: MVP utilizable con Claude Code.
 
@@ -113,7 +113,7 @@ Ocultación e identificadores van aquí para que ninguna captura real se guarde 
 
 - [ ] T030 [P] [US1] Casos `codex` y `codex-api` en `tests/unit/targets.test.ts`
 - [ ] T031 [US1] Añadir destinos `codex` (`chatgpt.com`) y `codex-api` (`api.openai.com`) en `src/targets.ts` y `src/cli.ts`
-- [ ] T032 [US1] Verificar con codex-cli y el proxy que `-c openai_base_url=...` redirige, que tras el 426 usa HTTP, la ruta y la codificación reales (bastan los `.bin` y el `.md` con la nota de formato no interpretado); anotar el resultado en `specs/001-proxy-capture/research.md`. Si falla, detenerse y consultar al usuario
+- [ ] T032 [US1] Verificar con codex-cli y el proxy que `-c openai_base_url=...` redirige, que tras el 426 usa HTTP, la ruta y la codificación reales (bastan los JSON y el `.md` con la nota de formato no interpretado); anotar el resultado en `specs/001-proxy-capture/research.md`. Si falla, detenerse y consultar al usuario
 - [ ] T033 [US1] Unitarias en `tests/unit/render-openai.test.ts` según el formato observado (SSE, JSON, llamadas a herramientas, body zstd), con datos sintéticos y nunca con capturas reales
 - [ ] T034 [US1] Implementar vista de OpenAI Responses en `src/render/openai.ts`
 - [ ] T035 [US1] Ejecutar la prueba manual de Codex de `specs/001-proxy-capture/quickstart.md`; la ruta con clave API solo si hay clave, y si no, anotarla como no verificada

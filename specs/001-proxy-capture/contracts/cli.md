@@ -17,4 +17,4 @@ npm start -- <claude|codex|codex-api> [--port N]
 | Proveedor inaccesible | 502 JSON con `"source": "request-proxy"` y la causa en consola |
 | Intento de WebSocket | 426 y aviso en consola |
 | No se puede escribir en `logs/` | reenvía igual y avisa de la captura perdida |
-| Body que no se puede decodificar | guarda la copia exacta y lo indica en el documento |
+| Body que no se puede decodificar | lo guarda en base64 en el JSON y lo indica en el documento |

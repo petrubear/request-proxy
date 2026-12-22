@@ -10,7 +10,7 @@
 | status | código HTTP; vacío si no hubo respuesta |
 | outcome | `complete`, `upstream-cut`, `client-cut`, `shutdown`, `upstream-error` |
 | requestHeaders, responseHeaders | ocultadas antes de guardarse |
-| requestBody, responseBody | bytes originales |
+| requestBody, responseBody | contenido completo como JSON, descomprimido y reensamblado |
 
 Estados: `en curso` -> uno de los valores de `outcome`. Todo intercambio capturable termina
 en una captura, salvo los omitidos por el freno o un fallo de escritura (avisado en consola).

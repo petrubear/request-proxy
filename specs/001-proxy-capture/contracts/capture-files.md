@@ -4,12 +4,13 @@ Carpeta `logs/` en la raíz del proyecto (permisos solo del propietario).
 
 ```text
 <id>.md              documento legible (texto plano UTF-8)
-<id>.request.bin     body enviado, byte a byte (puede venir comprimido)
-<id>.response.bin    body recibido, byte a byte (puede venir comprimido)
+<id>.request.json    body enviado, descomprimido y con sangría
+<id>.response.json   respuesta, descomprimida y, si fue SSE, reensamblada en un mensaje
 omitted.log          una línea por episodio de bucle
 ```
 
-`<id>`: `2026-12-21T15-04-05-123Z-a1b2c3`. Los archivos se crean sin sobrescribir.
+`<id>`: `2026-12-21T15-04-05-123Z-a1b2c3_64175175` (hora, sufijo al azar y los primeros 8
+caracteres de la sesión; `sin-sesion` si el agente no la envía). Los archivos se crean sin sobrescribir.
 
 El documento empieza con un bloque de metadatos de formato estable:
 
@@ -26,8 +27,12 @@ outcome: complete
 ---
 ```
 
-Después, en este orden: cabeceras de petición, instrucciones de sistema, herramientas,
+Después, en este orden: cabeceras de petición, parámetros, instrucciones de sistema, herramientas,
 mensajes, cabeceras de respuesta y respuesta reconstruida. Lo que no se pueda interpretar
 se muestra tal cual, con una nota.
+
+Los JSON contienen solo el body, nunca cabeceras. Sin body: `null`. La clave `_proxy` aparece
+solo cuando hace falta: `truncated`, `unhandled` (eventos sin interpretar), `raw` (no era JSON
+ni SSE) o `encoding` y `base64` (no se pudo descomprimir).
 
 `omitted.log`: hora de inicio, hora de fin, método, ruta oculta, estado y número omitido.

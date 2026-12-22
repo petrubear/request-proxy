@@ -44,8 +44,8 @@
       captura o de UI no afecta el tráfico.
 - [ ] II. Local y privado: proxy y UI en loopback; credenciales ocultas en metadatos, UI y
       consola; bodies tratados como sensibles.
-- [ ] III. Capturas completas: ID único, streams cortados marcados como incompletos, bytes
-      originales conservados, límite efectivo ante bucles.
+- [ ] III. Capturas completas: ID único, streams cortados marcados como incompletos,
+      contenido completo en JSON, límite efectivo ante bucles.
 - [ ] IV. UI web: solo lectura, contenido escapado, validación de `Host`/`Origin`, sin
       recursos de terceros, rutas separadas del reenvío.
 - [ ] V. Errores explícitos: puerto ocupado, error del proveedor, codificación no soportada

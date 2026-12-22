@@ -28,10 +28,10 @@ respuesta llega igual que sin proxy y que aparece una captura legible en `logs`.
    llega.
 2. **Given** una petición terminada, **When** la persona abre `logs`, **Then** encuentra un
    documento legible con fecha, destino, resultado, cabeceras, instrucciones de sistema,
-   herramientas, mensajes y respuesta reconstruida, junto con la copia exacta de lo enviado y
-   de lo recibido.
+   herramientas, mensajes y respuesta reconstruida, junto con lo enviado y lo
+   recibido en archivos JSON.
 3. **Given** una respuesta comprimida o con un formato que no se reconoce, **When** se guarda
-   la captura, **Then** la copia exacta se conserva y el documento legible muestra lo que se
+   la captura, **Then** el contenido se conserva completo en el JSON y el documento legible muestra lo que se
    pueda, indicando qué no se pudo interpretar.
 4. **Given** Claude Code o Codex, **When** la persona lo elige al
    arrancar y sigue las instrucciones, **Then** puede trabajar a través del proxy y sus
@@ -125,9 +125,12 @@ sin permiso de escritura en `logs`, y leer los mensajes.
 - **FR-007**: El sistema MUST guardar en la carpeta `logs` cada petición de generación del
   modelo y su respuesta.
 - **FR-008**: Cada captura MUST incluir un documento de texto plano legible y, por separado,
-  la copia exacta de los contenidos enviado y recibido.
+  en archivos JSON, el contenido enviado y recibido,
+  descomprimido y, si hubo streaming, reensamblado, sin descartar datos.
 - **FR-009**: Cada captura MUST tener un identificador único que además permita ordenarlas
   cronológicamente.
+- **FR-019**: El nombre de los archivos de una captura MUST incluir la sesión del agente
+  cuando este la envíe.
 - **FR-010**: Las credenciales en cabeceras (incluidas cookies), en la dirección y en las
   cabeceras de respuesta MUST aparecer ocultas en `logs` y en consola.
 - **FR-011**: Si el proveedor, el agente o el cierre del proxy cortan una respuesta, el
@@ -150,7 +153,7 @@ sin permiso de escritura en `logs`, y leer los mensajes.
 ### Key Entities
 
 - **Captura**: registro de un intercambio. Identificador, momento, destino, resultado, estado
-  (completa o incompleta y causa), documento legible y copias exactas.
+  (completa o incompleta y causa), documento legible y JSON de petición y respuesta.
 - **Destino**: agente y proveedor a los que sirve el proxy, con las instrucciones para
   conectar el agente.
 - **Registro de omisiones**: cuántas repeticiones no se capturaron, de qué petición y cuándo.

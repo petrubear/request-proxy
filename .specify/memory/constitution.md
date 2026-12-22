@@ -1,16 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: plantilla sin completar -> 1.0.0
-- Principios modificados: ninguno (adopción inicial)
-- Secciones añadidas: Core Principles (I a VI), Restricciones técnicas,
-  Flujo de desarrollo y puertas de calidad, Governance
-- Secciones eliminadas: ninguna
+- Version change: 1.0.0 -> 2.0.0 (MAJOR: se redefine una regla de forma incompatible)
+- Principios modificados: III. Se conserva el contenido como JSON descomprimido y
+  reensamblado, en lugar de los bytes tal como se recibieron (decisión del propietario)
+- Secciones añadidas o eliminadas: ninguna
 - Plantillas:
-  - ✅ .specify/templates/plan-template.md (puertas de Constitution Check)
-  - ✅ .specify/templates/tasks-template.md (las pruebas pasan a ser obligatorias)
-  - ✅ .specify/templates/spec-template.md (revisada, sin cambios)
-  - ✅ .claude/skills/speckit-tasks/SKILL.md (las pruebas pasan a ser obligatorias)
-  - ✅ resto de .claude/skills/speckit-*/SKILL.md (sin conflictos encontrados)
+  - ✅ .specify/templates/plan-template.md (puerta III)
+  - ✅ .specify/templates/spec-template.md y tasks-template.md (sin cambios)
 - TODOs pendientes: ninguno
 -->
 
@@ -52,8 +48,9 @@ no representa la realidad.
   sobrescribirse.
 - Si el proveedor o el cliente cortan el stream, el proxy MUST cerrar la conexión del otro
   extremo y guardar la captura marcada como incompleta.
-- Los bytes capturados MUST conservarse tal como se recibieron; la descompresión y el
-  formateo se aplican solo a las vistas derivadas.
+- Cada captura MUST conservar el contenido completo de la petición y la respuesta como JSON,
+  descomprimido y, si hubo streaming, reensamblado. Lo que no se pueda interpretar MUST
+  conservarse sin pérdidas y señalarse. No se guardan los bytes transmitidos.
 - Ante un bucle de peticiones repetidas, el número de capturas MUST tener un límite efectivo
   mientras dure el bucle, no uno que se reinicie en cada ventana. Las capturas omitidas
   MUST quedar registradas.
@@ -122,4 +119,4 @@ Esta constitución prevalece sobre otras prácticas del proyecto.
   incompatible; MINOR si se añade o amplía de forma material; PATCH para aclaraciones.
 - **Cumplimiento**: cada plan y cada revisión de código verifican estos principios.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
+**Version**: 2.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21

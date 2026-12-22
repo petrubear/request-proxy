@@ -16,7 +16,7 @@ cierre, bucle de 1000, puerto ocupado, proveedor caído, `logs/` sin permisos y 
 1. `npm start -- claude`
 2. En otra terminal, ejecutar la orden que se muestra y pedir algo que use una herramienta.
 3. Esperado: la respuesta aparece a medida que llega y en `logs/` hay un `.md` legible con
-   sus dos archivos `.bin`, sin credenciales en el `.md`.
+   sus archivos `.request.json` y `.response.json`, sin credenciales en el `.md`.
 
 ## Manual: Codex
 1. `npm start -- codex` (o `codex-api`)

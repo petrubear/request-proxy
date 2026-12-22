@@ -57,3 +57,9 @@
 - **Decision**: E/S y descompresión asíncronas, después de terminar la respuesta.
 - **Rationale**: no detener otros streams. No se usan hilos aparte mientras la prueba de
   body grande pase.
+
+## 9. Formato de captura
+- **Decision**: `.md`, `.request.json` y `.response.json`; no se guardan los bytes transmitidos.
+- **Rationale**: pedido por el usuario tras la primera prueba: los `.bin` venían comprimidos y
+  no se podían leer. Cambió el principio III (constitución 2.0.0).
+- **Alternatives**: conservar además los `.bin`; guardar el SSE sin reensamblar.

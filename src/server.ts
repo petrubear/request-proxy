@@ -1,0 +1,184 @@
+import http from "node:http";
+import https from "node:https";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import { redactHeaders, redactPath } from "./redact.ts";
+import { renderCapture, type Outcome } from "./render/document.ts";
+import { writeCapture } from "./store.ts";
+import type { Target } from "./targets.ts";
+
+export interface ProxyOptions {
+  target: Target;
+  logDir: string;
+  port: number;
+  /** Sustituye al proveedor del destino; lo usan las pruebas. */
+  upstream?: URL;
+  log?: (line: string) => void;
+}
+
+export interface Proxy {
+  port: number;
+  /** Se resuelve cuando todas las capturas pendientes estan en disco. */
+  idle: () => Promise<void>;
+  close: () => Promise<void>;
+}
+
+const HOP_BY_HOP = ["connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade"];
+
+/** Quita las cabeceras de salto conservando orden, mayusculas y duplicados. */
+function endToEnd(raw: string[], connection: string | undefined, alsoDrop: string[] = []): string[] {
+  const drop = new Set([
+    ...HOP_BY_HOP,
+    ...alsoDrop,
+    ...(connection ?? "").split(",").map((name) => name.trim().toLowerCase()),
+  ]);
+  const out: string[] = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    if (!drop.has(raw[i]!.toLowerCase())) out.push(raw[i]!, raw[i + 1]!);
+  }
+  return out;
+}
+
+export async function createProxy(options: ProxyOptions): Promise<Proxy> {
+  const { target, logDir, log = console.log } = options;
+  const upstream = options.upstream ?? target.upstream;
+  const transport = upstream.protocol === "https:" ? https : http;
+  const pending = new Set<Promise<void>>();
+
+  function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
+    const startedAt = new Date();
+    const method = req.method ?? "GET";
+    const url = req.url ?? "/";
+    const requestChunks: Buffer[] = [];
+    const responseChunks: Buffer[] = [];
+    let status: number | undefined;
+    let responseHeaders: string[] = [];
+    let outcome: Outcome | undefined;
+
+    let settle!: () => void;
+    const done = new Promise<void>((resolve) => (settle = resolve));
+    pending.add(done);
+    void done.then(() => pending.delete(done));
+
+    async function capture(durationMs: number): Promise<void> {
+      const shownPath = redactPath(url);
+      const line = `${target.name}  ${method} ${shownPath} -> ${status ?? "sin respuesta"}`;
+      if (!target.isCapturable(method, url)) return log(`${line}  (no capturada)`);
+      try {
+        const rendered = await renderCapture({
+          meta: {
+            id: "",
+            target: target.name,
+            started: startedAt.toISOString(),
+            durationMs,
+            method,
+            path: shownPath,
+            status,
+            outcome: outcome!,
+          },
+          format: target.format,
+          requestHeaders: redactHeaders(req.rawHeaders),
+          responseHeaders: redactHeaders(responseHeaders),
+          requestBody: Buffer.concat(requestChunks),
+          responseBody: Buffer.concat(responseChunks),
+        });
+        const id = await writeCapture(logDir, {
+          startedAt,
+          session: req.headers[target.sessionHeader]?.toString(),
+          ...rendered,
+        });
+        log(`${line}  ${path.join(path.basename(logDir), `${id}.md`)}`);
+      } catch (error) {
+        log(`${line}  captura perdida: ${(error as Error).message}`);
+      }
+    }
+
+    // "close" de la respuesta ocurre siempre, termine bien o mal.
+    res.on("close", () => {
+      outcome ??= res.writableFinished ? "complete" : "client-cut";
+      if (!res.writableFinished) upstreamReq.destroy();
+      const durationMs = Date.now() - startedAt.getTime();
+      setImmediate(() => void capture(durationMs).then(settle, settle));
+    });
+    req.on("error", () => {});
+    res.on("error", () => {});
+
+    const headers = endToEnd(req.rawHeaders, req.headers.connection, ["host"]);
+    headers.push("Host", upstream.host);
+    if (req.headers["transfer-encoding"]) headers.push("Transfer-Encoding", "chunked");
+
+    const upstreamReq = transport.request({
+      protocol: upstream.protocol,
+      hostname: upstream.hostname,
+      port: upstream.port,
+      method,
+      path: url,
+      headers,
+    });
+
+    upstreamReq.on("response", (upstreamRes) => {
+      status = upstreamRes.statusCode!;
+      responseHeaders = upstreamRes.rawHeaders;
+      res.writeHead(status, endToEnd(responseHeaders, upstreamRes.headers.connection));
+      res.flushHeaders();
+      upstreamRes.on("data", (chunk: Buffer) => responseChunks.push(chunk));
+      upstreamRes.on("error", () => {});
+      upstreamRes.on("close", () => {
+        if (upstreamRes.complete) return;
+        // Cerrar con end() haria pasar la respuesta por completa.
+        outcome ??= "upstream-cut";
+        res.destroy();
+      });
+      upstreamRes.pipe(res);
+    });
+
+    upstreamReq.on("error", (error) => {
+      if (res.destroyed) return;
+      log(`${target.name}  error del proveedor: ${error.message}`);
+      if (res.headersSent) {
+        outcome ??= "upstream-cut";
+        res.destroy();
+      } else {
+        outcome ??= "upstream-error";
+        res.writeHead(502).end();
+      }
+      req.unpipe(upstreamReq);
+      req.resume();
+    });
+
+    req.on("data", (chunk: Buffer) => requestChunks.push(chunk));
+    req.pipe(upstreamReq);
+  }
+
+  const server = http.createServer((req, res) => {
+    try {
+      handle(req, res);
+    } catch (error) {
+      log(`${target.name}  peticion no reenviada: ${(error as Error).message}`);
+      res.destroy();
+    }
+  });
+  server.requestTimeout = 0;
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(options.port, "127.0.0.1", () => {
+      server.off("error", reject);
+      resolve();
+    });
+  });
+
+  const idle = async () => {
+    await Promise.all(pending);
+  };
+
+  return {
+    port: (server.address() as AddressInfo).port,
+    idle,
+    async close() {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await idle();
+    },
+  };
+}
